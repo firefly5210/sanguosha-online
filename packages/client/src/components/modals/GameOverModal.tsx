@@ -35,7 +35,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/68 p-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div
         className={`sgs-panel relative flex w-full max-w-lg flex-col items-center overflow-hidden rounded-2xl border-2 p-6 text-center ${
           didWin

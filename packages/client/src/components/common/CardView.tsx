@@ -23,6 +23,8 @@ interface CardViewProps {
   disabled?: boolean;
   dimmed?: boolean;
   badgeText?: string;
+  /** Shousha-style translucent banner overlaid across the lower-middle of face-up cards (e.g. "苏越 重铸", "界大乔 对 孙权"). */
+  centerStamp?: string;
   onClick?: () => void;
   onDoubleClick?: () => void;
   className?: string;
@@ -75,6 +77,7 @@ export const CardView: React.FC<CardViewProps> = ({
   disabled = false,
   dimmed = false,
   badgeText,
+  centerStamp,
   onClick,
   onDoubleClick,
   className = '',
@@ -98,19 +101,27 @@ export const CardView: React.FC<CardViewProps> = ({
         style={style}
         className={`relative flex flex-col items-center justify-center overflow-hidden border transition-all duration-150 ${sizeClass} ${
           selected
-            ? '-translate-y-2 border-sgs-gold-bright shadow-gold-strong ring-2 ring-sgs-gold-bright/80'
+            ? '-translate-y-2 border-2 border-[#ffe28a] shadow-gold-strong ring-2 ring-[#ffe28a]/80'
             : playable
-              ? 'border-sgs-gold/80 hover:-translate-y-1 hover:border-sgs-gold-bright shadow-card'
-              : 'border-[#5a452d] shadow-card'
+              ? 'border-[#d8b468] hover:-translate-y-1 hover:border-[#ffe599] shadow-card'
+              : 'border-[#7c6137] shadow-card'
         } ${disabled ? 'cursor-not-allowed opacity-50' : onClick ? 'cursor-pointer' : 'cursor-default'} ${className}`}
       >
-        <div className="absolute inset-0 bg-gradient-to-br from-[#35261a] via-[#1f160f] to-[#120d09]" />
-        <div className="pointer-events-none absolute inset-[3px] rounded-[2px] border border-[#b68b46]/45" />
-        <div className="relative z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[#d6ae62]/55 bg-[#16100b]/80 font-serif text-sm font-bold text-[#e6c87a]">
-          殺
+        <div className="absolute inset-0 bg-gradient-to-br from-[#c6ab73] via-[#9c7f49] to-[#685028]" />
+        <div className="pointer-events-none absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_50%_45%,rgba(255,244,200,0.85),transparent_68%)]" />
+        <div className="pointer-events-none absolute inset-[3px] rounded-[2px] border border-[#f5e1a4]/55" />
+        <div className="pointer-events-none absolute inset-[5px] rounded-[1px] border border-[#4a3517]/35" />
+        <div className="relative z-10 flex flex-col items-center justify-center px-0.5 text-center leading-none">
+          <span
+            className={`font-serif font-black tracking-widest text-[#fff3cb] drop-shadow-[0_1px_2px_rgba(40,26,8,0.95)] ${
+              size === 'xs' ? 'text-[10px]' : size === 'sm' ? 'text-[13px]' : 'text-[16px]'
+            }`}
+          >
+            三国殺
+          </span>
         </div>
         {badgeText && (
-          <span className="relative z-10 mt-1 rounded bg-black/75 px-1 text-[9px] text-sgs-parchment/85">
+          <span className="relative z-10 mt-1 rounded bg-[#1d140c]/85 px-1 text-[9px] text-[#f5dfb0] border border-[#d6b368]/45">
             {badgeText}
           </span>
         )}
@@ -159,7 +170,13 @@ export const CardView: React.FC<CardViewProps> = ({
       style={style}
       className={`group relative flex flex-col overflow-hidden border text-left transition-all duration-150 ${sizeClass} bg-gradient-to-b from-[#dfd8c9] via-[#cdc4b1] to-[#b8ad97] ${
         selected
-          ? `z-30 ${size === 'sm' ? '-translate-y-2.5' : '-translate-y-4'} border-2 border-[#ffe28a] shadow-[0_0_18px_rgba(255,214,102,0.85)] ring-2 ring-[#f3c65d]/75`
+          ? `z-30 ${
+              size === 'xs'
+                ? '-translate-y-1.5'
+                : size === 'sm'
+                  ? '-translate-y-2.5'
+                  : '-translate-y-4'
+            } border-2 border-[#ffe28a] shadow-[0_0_18px_rgba(255,214,102,0.85)] ring-2 ring-[#f3c65d]/75`
           : playable
             ? `border-[#8d744c] ${size === 'sm' ? 'sgs-card-hover-sm' : 'sgs-card-hover-md'} shadow-[0_3px_10px_rgba(0,0,0,0.55)] cursor-pointer`
             : 'border-[#4a3e30] shadow-[0_3px_8px_rgba(0,0,0,0.5)]'
@@ -260,7 +277,7 @@ export const CardView: React.FC<CardViewProps> = ({
             <CardArtSvg
               name={displayNameKey}
               element={displayElement}
-              className="h-full w-full max-h-[76px] object-contain opacity-92 drop-shadow-[0_1px_1px_rgba(255,255,255,0.28)]"
+              className="h-full w-full max-h-[76px] object-contain opacity-90 drop-shadow-[0_1px_1px_rgba(255,255,255,0.28)]"
             />
           </div>
 
@@ -273,9 +290,25 @@ export const CardView: React.FC<CardViewProps> = ({
         </>
       )}
 
+      {/* Shousha translucent center stamp (e.g. "苏越 重铸", "界大乔\n对 孙权") */}
+      {centerStamp && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[14%] z-20 flex flex-col items-center justify-center border-y border-[#d2ad62]/50 bg-[#15100c]/85 px-0.5 py-[2.5px]">
+          {centerStamp.split('\n').map((line, i) => (
+            <span
+              key={i}
+              className={`block max-w-full truncate text-center font-serif font-bold leading-[1.18] text-[#fff1c9] drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${
+                size === 'xs' ? 'text-[8px]' : 'text-[10px]'
+              }`}
+            >
+              {line}
+            </span>
+          ))}
+        </div>
+      )}
+
       {/* Optional status or virtual-card ribbon */}
-      {(badgeText || isConverted) && (
-        <div className="relative z-20 mt-auto truncate bg-[#1a130d]/92 px-1 py-0.5 text-center text-[9px] font-semibold text-[#f3d485]">
+      {(badgeText || isConverted) && !centerStamp && (
+        <div className="relative z-20 mt-auto truncate bg-[#1a130d]/90 px-1 py-0.5 text-center text-[9px] font-semibold text-[#f3d485]">
           {isConverted
             ? `视为${fullLabel}`
             : badgeText}

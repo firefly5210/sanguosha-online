@@ -36,6 +36,9 @@ function formatActionZh(reason?: string, toZone?: CardZone): string {
   if (reason === 'discard_phase') return '弃牌';
   if (reason === 'equip_replace') return '替换装备';
   if (reason === 'guicai_replaced') return '改判替换';
+  if (reason === 'guohe_chaiqiao') return '被拆弃';
+  if (reason === 'hanbing_jian') return '寒冰弃置';
+  if (reason === 'qilin_gong') return '麒麟弃置';
   if (reason.startsWith('judge')) return '判定';
   if (reason === 'response_cleanup_shan' || reason === 'response_shan') return '出闪';
   if (reason === 'response_cleanup_nullification' || reason === 'response_nullification') return '无懈';
@@ -145,10 +148,19 @@ function recordPublicTableEntry(
   pushToDiscardHistory = false
 ): void {
   const actorId = spec.fromPlayerId ?? processingEntry?.fromPlayerId;
+  const rawTargetIds = processingEntry?.toPlayerIds ?? [];
+  const nonSelfTargetIds = rawTargetIds.filter((id) => id !== actorId);
+  const toLabelZh =
+    rawTargetIds.length === 1 && nonSelfTargetIds.length === 1
+      ? resolveActorLabelZh(state, nonSelfTargetIds[0])
+      : rawTargetIds.length > 1
+        ? `${resolveActorLabelZh(state, nonSelfTargetIds[0] ?? rawTargetIds[0]) ?? '多人'}等${rawTargetIds.length}人`
+        : undefined;
   const entry: DiscardCardEntry = {
     card: { ...spec.card },
     fromPlayerId: actorId,
     fromLabelZh: resolveActorLabelZh(state, actorId),
+    ...(toLabelZh ? { toLabelZh } : {}),
     actionZh: formatActionZh(spec.reason, spec.toZone),
     virtualName: processingEntry?.virtualName,
     virtualElement: processingEntry?.virtualElement,

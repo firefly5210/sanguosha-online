@@ -45,16 +45,16 @@ function parseSuitList(val: unknown): Suit[] | null {
   return null;
 }
 
-function renderSuitPill(suitStr: string, idx: number) {
+function renderSuitPill(suitStr: string, idx: number, compact = false) {
   const lower = suitStr.toLowerCase() as Suit;
   if (!SUIT_KEYS.includes(lower)) return null;
   const isRed = lower === 'heart' || lower === 'diamond';
   return (
     <span
       key={`${lower}_${idx}`}
-      className={`inline-flex h-3.5 w-3.5 items-center justify-center rounded-sm bg-[#f3e6cc] text-[10px] font-bold leading-none ${
-        isRed ? 'text-[#b5221e]' : 'text-[#1c1917]'
-      }`}
+      className={`inline-flex items-center justify-center rounded-sm bg-[#f3e6cc] font-bold leading-none ${
+        compact ? 'h-2.5 w-2.5 text-[8px]' : 'h-3.5 w-3.5 text-[10px]'
+      } ${isRed ? 'text-[#b5221e]' : 'text-[#1c1917]'}`}
     >
       {SUIT_SYMBOL[lower]}
     </span>
@@ -69,7 +69,7 @@ export const SkillMarkBadges: React.FC<SkillMarkBadgesProps> = ({
   if (marks.length === 0 && exiles.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-1">
+    <div className={`flex flex-wrap items-center ${compact ? 'gap-0.5' : 'gap-1'}`}>
       {/* Marks: 烈弓花色, 劫营, 成略花色, 奋音色, 诈降, etc. */}
       {marks.map((mark) => {
         const val = mark.value;
@@ -79,12 +79,14 @@ export const SkillMarkBadges: React.FC<SkillMarkBadgesProps> = ({
           return (
             <div
               key={mark.key}
-              className="inline-flex items-center gap-0.5 rounded border border-sgs-gold/55 bg-[#1b140e]/90 px-1 py-0.5 text-[10px] text-sgs-gold-bright shadow-sm"
+              className={`inline-flex items-center gap-0.5 rounded border border-sgs-gold/55 bg-[#1b140e]/90 text-sgs-gold-bright shadow-sm leading-none ${
+                compact ? 'px-1 py-[1px] text-[8px]' : 'px-1 py-0.5 text-[10px]'
+              }`}
               title={`${mark.labelZh}: ${parsedSuits.map((s) => SUIT_SYMBOL[s]).join(' ')}`}
             >
               <span className="font-serif font-semibold">{mark.labelZh}</span>
               <span className="flex items-center gap-0.5">
-                {parsedSuits.map((s, idx) => renderSuitPill(s, idx))}
+                {parsedSuits.map((s, idx) => renderSuitPill(s, idx, compact))}
               </span>
             </div>
           );
@@ -96,7 +98,9 @@ export const SkillMarkBadges: React.FC<SkillMarkBadgesProps> = ({
           return (
             <span
               key={mark.key}
-              className="inline-flex items-center rounded border border-[#e6c87a]/70 bg-gradient-to-r from-[#5a2b82]/90 to-[#8f6722]/90 px-1.5 py-0.5 font-serif text-[10px] font-bold text-[#fff5dc] shadow"
+              className={`inline-flex items-center rounded border border-[#e6c87a]/70 bg-gradient-to-r from-[#5a2b82]/90 to-[#8f6722]/90 font-serif font-bold leading-none text-[#fff5dc] shadow ${
+                compact ? 'px-1 py-[1px] text-[8px]' : 'px-1.5 py-0.5 text-[10px]'
+              }`}
               title={mark.labelZh}
             >
               {mark.labelZh}
@@ -131,7 +135,9 @@ export const SkillMarkBadges: React.FC<SkillMarkBadgesProps> = ({
         return (
           <span
             key={mark.key}
-            className={`inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] font-medium shadow-sm ${pillClass}`}
+            className={`inline-flex items-center gap-0.5 rounded border font-medium leading-none shadow-sm ${
+              compact ? 'px-1 py-[1px] text-[8px]' : 'px-1.5 py-0.5 text-[10px]'
+            } ${pillClass}`}
             title={`${mark.labelZh}: ${displayVal}`}
           >
             <span className="font-serif">{mark.labelZh}</span>
@@ -153,10 +159,12 @@ export const SkillMarkBadges: React.FC<SkillMarkBadgesProps> = ({
             <span
               key={exile.tag}
               title={previewTitle}
-              className="inline-flex items-center gap-1 rounded border border-[#d48b3b]/70 bg-[#3a2011]/95 px-1.5 py-0.5 text-[10px] font-semibold text-[#ffd399] shadow-sm"
+              className={`inline-flex items-center rounded border border-[#d48b3b]/70 bg-[#3a2011]/95 font-semibold leading-none text-[#ffd399] shadow-sm ${
+                compact ? 'gap-0.5 px-1 py-[1px] text-[8px]' : 'gap-1 px-1.5 py-0.5 text-[10px]'
+              }`}
             >
               <span className="font-serif">{exile.labelZh}</span>
-              <span className="rounded bg-black/45 px-1 font-mono text-[9px] text-sgs-gold-bright">
+              <span className={`rounded bg-black/45 font-mono text-sgs-gold-bright ${compact ? 'px-0.5 text-[7.5px]' : 'px-1 text-[9px]'}`}>
                 ×{exile.count}
               </span>
             </span>

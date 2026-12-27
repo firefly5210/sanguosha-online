@@ -67,7 +67,7 @@ export const HomePage: React.FC = () => {
           <h1 className="font-serif text-3xl sm:text-4xl font-extrabold tracking-[0.22em] text-[#ffe599] drop-shadow-[0_3px_14px_rgba(0,0,0,0.9)]">
             在线联机三国杀
           </h1>
-          <p className="mt-2 flex flex-wrap items-center justify-center gap-2 rounded-full border border-[#c8a253]/45 bg-[#1b140d]/78 px-4 py-1 text-xs sm:text-sm text-[#f5e7ca] backdrop-blur-sm">
+          <p className="mt-2 flex flex-wrap items-center justify-center gap-2 rounded-full border border-[#c8a253]/45 bg-[#1b140d]/80 px-4 py-1 text-xs sm:text-sm text-[#f5e7ca] backdrop-blur-sm">
             <span>军争完整牌堆</span>
             <span className="text-[#f0cc75]/60">·</span>
             <span>十八手杀高爆明星将</span>
@@ -258,7 +258,7 @@ export const HomePage: React.FC = () => {
                   return (
                     <div
                       key={g.id}
-                      className="flex gap-2.5 rounded-lg border border-sgs-gold/30 bg-[#18120d]/92 p-2.5"
+                      className="flex gap-2.5 rounded-lg border border-sgs-gold/30 bg-[#18120d]/90 p-2.5"
                     >
                       <div className="h-24 w-[70px] shrink-0 overflow-hidden rounded-md border border-[#b89452]/75">
                         <GeneralPortrait

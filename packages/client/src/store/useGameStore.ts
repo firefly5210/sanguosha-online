@@ -12,6 +12,7 @@ import type {
   VictoryResult,
 } from '@sgs/shared';
 import { sfxSynth } from '../assets/sfxSynth';
+import { cardVoice } from '../assets/cardVoice';
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'disconnected';
 
@@ -135,6 +136,7 @@ export interface GameStoreState {
   chatBubbles: ChatBubbleItem[];
   logOpen: boolean;
   audioMuted: boolean;
+  cardVoiceEnabled: boolean;
   toasts: ToastItem[];
 
   // Connection & Session actions
@@ -176,6 +178,7 @@ export interface GameStoreState {
   setLogOpen: (open: boolean) => void;
   toggleLogOpen: () => void;
   toggleAudioMuted: () => void;
+  toggleCardVoiceEnabled: () => void;
   pushToast: (message: string, tone?: ToastItem['tone']) => void;
   dismissToast: (id: string) => void;
 }
@@ -223,6 +226,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   chatBubbles: [],
   logOpen: false,
   audioMuted: sfxSynth.isMuted(),
+  cardVoiceEnabled: cardVoice.isEnabled(),
   toasts: [],
 
   setConnectionStatus: (status) => set({ connectionStatus: status }),
@@ -718,6 +722,11 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
   toggleAudioMuted: () => {
     const muted = sfxSynth.toggleMute();
     set({ audioMuted: muted });
+  },
+
+  toggleCardVoiceEnabled: () => {
+    const enabled = cardVoice.toggleEnabled();
+    set({ cardVoiceEnabled: enabled });
   },
 
   pushToast: (message, tone = 'info') => {

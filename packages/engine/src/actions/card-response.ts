@@ -38,6 +38,8 @@ export interface AskCardResponseOptions {
   keepInProcessing?: boolean;
   /** Skip running ViewAs `onUsed` inside `askCardResponse` because caller will pass card to `useCard`. */
   skipOnUsed?: boolean;
+  /** Allow fast-skipping when the player has zero matching cards/skills (e.g. optional follow-up like 青龙偃月刀). */
+  allowFastSkip?: boolean;
   promptText: string;
   cancellable?: boolean;
   sourcePlayerId?: string;
@@ -175,11 +177,19 @@ export function getAvailableResponseOptions(
   return { validCardIds, usableViewAsSkills, viewAsSkillMap };
 }
 
+const BLUFFABLE_RESPONSE_REASONS = new Set<UseOrPlayCardReason>([
+  'shan',
+  'sha',
+  'nullification',
+  'peach_save',
+]);
+
 /**
  * Prompts `player` to use or play a card matching `opts`.
  * Automatically handles:
  * - 八卦阵 (Bagua Zhen) judge before manual 闪 prompt
- * - Fast skip when player has zero physical and zero ViewAs options
+ * - Anti-information-leak prompts for human players on bluffable reasons (shan/sha/nullification/peach_save)
+ *   so opponents cannot instantly deduce an empty response hand
  * - ViewAs skills (龙胆 / 武圣 / 龙魂 / 丈八蛇矛)
  * - Moving cards into processing, firing `card_responded`, and discarding afterwards.
  */
@@ -204,6 +214,13 @@ export async function askCardResponse(
       '八卦阵'
     );
     if (useBagua) {
+      engine.emitFx({
+        type: 'skill_trigger',
+        playerId: player.playerId,
+        generalId: player.generalId ?? 'blank',
+        skillId: 'bagua_zhen',
+        skillNameZh: '八卦阵',
+      });
       const judgeRes = await runJudge(
         engine,
         player,
@@ -246,7 +263,14 @@ export async function askCardResponse(
     getAvailableResponseOptions(engine, player, opts);
 
   if (validCardIds.length === 0 && usableViewAsSkills.length === 0) {
-    return null;
+    const keepPromptToHideHand =
+      !opts.allowFastSkip &&
+      !player.isAi &&
+      !player.trustee &&
+      BLUFFABLE_RESPONSE_REASONS.has(opts.reason);
+    if (!keepPromptToHideHand) {
+      return null;
+    }
   }
 
   const request: UseOrPlayCardRequest = {

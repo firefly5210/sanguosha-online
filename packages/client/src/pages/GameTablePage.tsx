@@ -5,23 +5,27 @@ import {
   getSuitColor,
   type CardCategory,
   type CardInstance,
+  type CardName,
+  type ClientGameState,
   type DamageElement,
+  type JudgeCardView,
   type PublicPlayerView,
   type Suit,
 } from '@sgs/shared';
 import { getKingdomTheme } from '../components/common/kingdomTheme';
 import { sfxSynth } from '../assets/sfxSynth';
 import { ActionBar } from '../components/board/ActionBar';
-import { CenterStage } from '../components/board/CenterStage';
+import { CenterStage, CentralDiscardZone } from '../components/board/CenterStage';
 import { HandCardRail } from '../components/board/HandCardRail';
 import { OpponentSeat, type OpponentCombatHint } from '../components/board/OpponentSeat';
 import { PlayerHud, type HandSortMode } from '../components/board/PlayerHud';
 import { FxOverlay } from '../components/fx/FxOverlay';
 import { OrientationGuard } from '../components/layout/OrientationGuard';
-import { SeatRing } from '../components/layout/SeatRing';
+import { SeatRing, getPlayerAnchorCoord } from '../components/layout/SeatRing';
 import { CardPickerModal } from '../components/modals/CardPickerModal';
 import { GameOverModal } from '../components/modals/GameOverModal';
 import { GeneralDraftModal } from '../components/modals/GeneralDraftModal';
+import { PlayerDetailModal } from '../components/modals/PlayerDetailModal';
 import { useViewport } from '../hooks/useViewport';
 import { wsClient } from '../net/wsClient';
 import {
@@ -71,6 +75,33 @@ function sortHandCards(cards: CardInstance[], mode: HandSortMode): CardInstance[
   return copy;
 }
 
+const DELAYED_TRICK_NAMES = new Set<CardName>([
+  'lebu_sishu',
+  'bingliang_cunduan',
+  'shandian',
+]);
+
+function getResolvingJudgesForPlayer(
+  gameState: ClientGameState | null,
+  playerId: string
+): JudgeCardView[] {
+  if (!gameState || gameState.phase !== 'judge' || !playerId) return [];
+  const items: JudgeCardView[] = [];
+  for (const p of gameState.processingCards) {
+    if (
+      p.fromPlayerId === playerId &&
+      p.virtualName &&
+      DELAYED_TRICK_NAMES.has(p.virtualName)
+    ) {
+      items.push({
+        card: p.card,
+        asName: p.virtualName,
+      });
+    }
+  }
+  return items;
+}
+
 export const GameTablePage: React.FC = () => {
   const viewport = useViewport();
   const isCompact = viewport.isShort;
@@ -87,6 +118,7 @@ export const GameTablePage: React.FC = () => {
   } | null>(null);
   const [inspectedOpponent, setInspectedOpponent] =
     useState<PublicPlayerView | null>(null);
+  const [detailPlayerId, setDetailPlayerId] = useState<string | null>(null);
   const lastAutoPassedReqIdRef = useRef<string | null>(null);
 
   const roomState = useGameStore((s) => s.roomState);
@@ -98,6 +130,7 @@ export const GameTablePage: React.FC = () => {
   const selection = useGameStore((s) => s.selection);
   const gameOverResult = useGameStore((s) => s.gameOverResult);
   const audioMuted = useGameStore((s) => s.audioMuted);
+  const cardVoiceEnabled = useGameStore((s) => s.cardVoiceEnabled);
   const logOpen = useGameStore((s) => s.logOpen);
 
   const togglePlayCard = useGameStore((s) => s.togglePlayCard);
@@ -107,6 +140,7 @@ export const GameTablePage: React.FC = () => {
   const setSelectedGeneral = useGameStore((s) => s.setSelectedGeneral);
   const resetSelection = useGameStore((s) => s.resetSelection);
   const toggleAudioMuted = useGameStore((s) => s.toggleAudioMuted);
+  const toggleCardVoiceEnabled = useGameStore((s) => s.toggleCardVoiceEnabled);
   const toggleLogOpen = useGameStore((s) => s.toggleLogOpen);
   const setLogOpen = useGameStore((s) => s.setLogOpen);
 
@@ -241,7 +275,18 @@ export const GameTablePage: React.FC = () => {
   useEffect(() => {
     setInspectedSkill(null);
     setInspectedOpponent(null);
+    setDetailPlayerId(null);
   }, [gameState?.gameId]);
+
+  useEffect(() => {
+    if (
+      pendingPrompt?.kind === 'card_picker' ||
+      pendingPrompt?.kind === 'choose_general'
+    ) {
+      setInspectedSkill(null);
+      setInspectedOpponent(null);
+    }
+  }, [pendingPrompt?.kind]);
 
   const currentTurnKey = gameState
     ? `${gameState.gameId}:${gameState.roundNumber}:${gameState.activePlayerId}`
@@ -514,6 +559,10 @@ export const GameTablePage: React.FC = () => {
               renderOpponent={(player, _idx, total) => (
                 <OpponentSeat
                   player={player}
+                  resolvingJudges={getResolvingJudgesForPlayer(
+                    gameState,
+                    player.playerId
+                  )}
                   isActiveTurn={gameState.activePlayerId === player.playerId}
                   thinkingLabelZh={
                     gameState.thinkingPlayerId === player.playerId
@@ -537,6 +586,12 @@ export const GameTablePage: React.FC = () => {
                     if (p) setInspectedSkill(null);
                     setInspectedOpponent(p);
                   }}
+                  onOpenDetail={(p) => {
+                    sfxSynth.play('ui_click');
+                    setInspectedSkill(null);
+                    setInspectedOpponent(null);
+                    setDetailPlayerId(p.playerId);
+                  }}
                 />
               )}
             />
@@ -546,6 +601,26 @@ export const GameTablePage: React.FC = () => {
               compact={isCompact || isMediumShort}
               large={isLarge}
               stackTopHud={stackTopHud}
+            />
+            {/* Flex-safe band below the top opponent row: guarantees newly discarded/played cards never collide with portrait or ActionBar! */}
+            <div
+              className={`pointer-events-none shrink-0 ${
+                isCompact
+                  ? 'h-[120px]'
+                  : isMediumShort
+                    ? 'h-[202px]'
+                    : isLarge
+                      ? 'h-[282px]'
+                      : 'h-[238px]'
+              }`}
+            />
+            <CentralDiscardZone
+              gameState={gameState}
+              compact={isCompact || isMediumShort}
+              hideWuguOverlay={
+                pendingPrompt?.kind === 'card_picker' &&
+                pendingPrompt.reason === 'wugu'
+              }
             />
           </>
         ) : (
@@ -591,6 +666,8 @@ export const GameTablePage: React.FC = () => {
           selectedCardIds={selection.selectedCardIds}
           selectedCardId={selection.selectedCardId}
           audioMuted={audioMuted}
+          cardVoiceEnabled={cardVoiceEnabled}
+          resolvingJudges={getResolvingJudgesForPlayer(gameState, selfPlayerId)}
           logOpen={logOpen}
           sortMode={sortMode}
           autoPassWuxieActive={autoPassWuxieActive}
@@ -606,9 +683,15 @@ export const GameTablePage: React.FC = () => {
           onToggleLog={toggleLogOpen}
           onToggleTrustee={() => wsClient.setTrustee(!selfPlayer.trustee)}
           onToggleAudio={toggleAudioMuted}
+          onToggleCardVoice={toggleCardVoiceEnabled}
           onSurrender={() => wsClient.surrender()}
           onSendChat={(text, presetId) => wsClient.sendChat(text, presetId)}
           onClearAutoPassWuxie={() => setAutoPassWuxieTurnKey(null)}
+          onOpenSelfDetail={() => {
+            setInspectedSkill(null);
+            setInspectedOpponent(null);
+            setDetailPlayerId(selfPlayer.playerId);
+          }}
           onInspectSkillChange={(sk) => {
             if (sk) setInspectedOpponent(null);
             setInspectedSkill(sk);
@@ -634,48 +717,82 @@ export const GameTablePage: React.FC = () => {
         />
       )}
 
-      {/* Top-level Skill Detail Floating Card (escapes PlayerHud stacking context so ActionBar NEVER clips it!) */}
-      {inspectedSkill && (
-        <div
-          className={`fixed z-[60] rounded-xl sgs-panel p-3.5 ${
-            isCompact
-              ? 'left-1/2 top-[34px] -translate-x-1/2 w-[min(90vw,360px)] pointer-events-auto'
-              : `pointer-events-none right-4 w-80 sm:w-96 max-w-[92vw] ${
-                  isLarge ? 'bottom-[232px]' : 'bottom-[202px]'
-                }`
-          }`}
-          onClick={isCompact ? () => setInspectedSkill(null) : undefined}
-        >
-          <div className="flex items-center justify-between gap-2 border-b border-sgs-gold/25 pb-1.5">
-            <span className="font-serif text-base font-bold text-[#ffe599]">
-              【{inspectedSkill.nameZh}】
-            </span>
-            <span className="rounded bg-sgs-gold/25 px-2 py-0.5 text-[11px] font-semibold text-[#ffe599]">
-              {inspectedSkill.typeLabel}
-            </span>
-          </div>
-          <p className="mt-2 text-xs sm:text-[13px] leading-relaxed text-[#f7ecd7]">
-            {inspectedSkill.descriptionZh}
-          </p>
-          {isCompact && (
-            <div className="mt-1.5 text-right text-[10px] text-sgs-parchment/50">
-              点击关闭
+      {/* Top-level Skill Detail Floating Card — Shousha Screenshot 3: anchored RIGHT ABOVE self skill buttons/portrait! */}
+      {inspectedSkill && (() => {
+        const badgeChar = inspectedSkill.typeLabel.slice(0, 1) || '技';
+        return (
+          <div
+            className={`fixed z-[60] rounded-lg border border-[#b89452]/75 bg-[#1b1712]/95 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-[2px] ${
+              isCompact
+                ? 'right-2 bottom-[118px] w-[min(300px,46vw)] max-h-[calc(100dvh-132px)] overflow-y-auto sgs-scroll p-2.5 pointer-events-auto'
+                : `pointer-events-none right-3 w-[300px] sm:w-[320px] max-w-[44vw] max-h-[calc(100dvh-260px)] overflow-y-auto sgs-scroll p-3.5 ${
+                    isLarge ? 'bottom-[242px]' : 'bottom-[212px]'
+                  }`
+            }`}
+            onClick={isCompact ? () => setInspectedSkill(null) : undefined}
+          >
+            <div className="flex items-center gap-2 border-b border-sgs-gold/25 pb-1.5">
+              <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-[3px] border border-[#ffe28a]/80 bg-gradient-to-b from-[#d9a63a] to-[#8c5e14] font-serif text-[11px] font-black text-[#1c1306] shadow">
+                {badgeChar}
+              </span>
+              <span className="font-serif text-[15px] font-bold text-[#ffe599]">
+                {inspectedSkill.nameZh}
+              </span>
+              <span className="ml-auto rounded bg-sgs-gold/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#f3dfb4]">
+                {inspectedSkill.typeLabel}
+              </span>
             </div>
-          )}
-        </div>
-      )}
+            <p
+              className={`mt-2 leading-relaxed text-[#f7ecd7] ${
+                isCompact ? 'text-[11px]' : 'text-[12.5px]'
+              }`}
+            >
+              {inspectedSkill.descriptionZh}
+            </p>
+            {isCompact && (
+              <div className="mt-1.5 text-right text-[10px] text-sgs-parchment/50">
+                点击关闭
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
-      {/* Top-level Opponent General Skill Inspector (escapes SeatRing stacking context on both mobile & PC!) */}
+      {/* Top-level Opponent General Skill Inspector — anchored beside opponent seat without blocking central discard cards! */}
       {inspectedOpponent?.generalId && (() => {
         const oppMeta = getGeneralMeta(inspectedOpponent.generalId);
         const oppTheme = getKingdomTheme(oppMeta.kingdom);
         const oppDist = computeDistanceTo(inspectedOpponent);
+        const oppCoord = gameState
+          ? getPlayerAnchorCoord(
+              gameState.players,
+              gameState.self.playerId,
+              inspectedOpponent.playerId
+            )
+          : { x: 50, y: 14 };
+        const desktopAnchorStyle: React.CSSProperties | undefined = isCompact
+          ? undefined
+          : oppCoord.x >= 68
+            ? {
+                right: `calc(${100 - oppCoord.x}% + 96px)`,
+                top: `clamp(16px, ${oppCoord.y - 10}%, calc(100dvh - 300px))`,
+              }
+            : oppCoord.x <= 32
+              ? {
+                  left: `calc(${oppCoord.x}% + 96px)`,
+                  top: `clamp(16px, ${oppCoord.y - 10}%, calc(100dvh - 300px))`,
+                }
+              : {
+                  left: `calc(${oppCoord.x}% + 104px)`,
+                  top: oppCoord.y <= 20 ? '32px' : `${Math.max(12, oppCoord.y - 8)}%`,
+                };
         return (
           <div
-            className={`fixed z-[60] rounded-xl sgs-panel p-3 text-left ${
+            style={desktopAnchorStyle}
+            className={`fixed z-[60] rounded-lg border border-[#b89452]/75 bg-[#1b1712]/95 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-[2px] text-left ${
               isCompact
-                ? 'left-1/2 top-[34px] -translate-x-1/2 w-[min(90vw,360px)] pointer-events-auto'
-                : 'left-1/2 top-[224px] -translate-x-1/2 w-80 pointer-events-none'
+                ? 'left-2 top-[32px] w-[min(280px,42vw)] max-h-[calc(100dvh-152px)] overflow-y-auto sgs-scroll p-2.5 pointer-events-auto'
+                : 'w-[280px] lg:w-[310px] max-w-[34vw] max-h-[calc(100dvh-260px)] overflow-y-auto sgs-scroll p-3 pointer-events-none'
             }`}
             onClick={isCompact ? () => setInspectedOpponent(null) : undefined}
           >
@@ -684,17 +801,22 @@ export const GameTablePage: React.FC = () => {
                 <span className={`rounded border px-1.5 py-0.5 font-serif text-xs font-bold ${oppTheme.badgeBg}`}>
                   {KINGDOM_NAME_ZH[oppMeta.kingdom]}
                 </span>
-                <span className="font-serif text-base font-bold text-[#ffe599]">
+                <span className="font-serif text-[15px] font-bold text-[#ffe599]">
                   {oppMeta.nameZh}
                 </span>
               </div>
               <span className="font-mono text-xs font-semibold text-[#9ff2ab]">
-                体力 {inspectedOpponent.hp}/{inspectedOpponent.maxHp}
+                {inspectedOpponent.hp}/{inspectedOpponent.maxHp}
               </span>
             </div>
             <div className="mt-2 space-y-1.5">
               {oppMeta.skills.map((sk) => (
-                <div key={sk.id} className="text-xs leading-relaxed text-[#f5ead4]">
+                <div
+                  key={sk.id}
+                  className={`leading-relaxed text-[#f5ead4] ${
+                    isCompact ? 'text-[11px]' : 'text-xs'
+                  }`}
+                >
                   <span className="font-serif font-bold text-[#ffe599]">
                     【{sk.nameZh}】
                   </span>
@@ -702,12 +824,12 @@ export const GameTablePage: React.FC = () => {
                 </div>
               ))}
             </div>
-            <div className="mt-2 flex items-center justify-between border-t border-sgs-gold/20 pt-1.5 text-[11px] text-sgs-parchment/70">
+            <div className="mt-2 flex items-center justify-between border-t border-sgs-gold/20 pt-1.5 text-[10.5px] text-sgs-parchment/70">
               <span>手牌 {inspectedOpponent.handCount}/{inspectedOpponent.handLimit}</span>
               {oppDist !== null && (
                 <span className="font-semibold text-[#ffe599]">距离 {oppDist}</span>
               )}
-              <span>攻击范围 {inspectedOpponent.attackRange}</span>
+              <span>范围 {inspectedOpponent.attackRange}</span>
             </div>
             {isCompact && (
               <div className="mt-1 text-right text-[10px] text-sgs-parchment/50">
@@ -788,6 +910,28 @@ export const GameTablePage: React.FC = () => {
           onReturnLobby={() => wsClient.leaveRoom()}
         />
       )}
+
+      {/* Unified Click-to-Inspect Player Detail Modal (Skills + Full Equip Descriptions + Judge Zone) */}
+      {detailPlayerId &&
+        gameState &&
+        (() => {
+          const target = gameState.players.find(
+            (p) => p.playerId === detailPlayerId
+          );
+          if (!target) return null;
+          return (
+            <PlayerDetailModal
+              player={target}
+              resolvingJudges={getResolvingJudgesForPlayer(
+                gameState,
+                target.playerId
+              )}
+              isSelf={target.playerId === selfPlayerId}
+              distanceFromSelf={computeDistanceTo(target)}
+              onClose={() => setDetailPlayerId(null)}
+            />
+          );
+        })()}
       </div>
     </div>
   );

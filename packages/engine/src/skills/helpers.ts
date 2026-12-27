@@ -451,6 +451,12 @@ export async function askCardPicker(
   const sections: CardPickerSection[] = [];
   let seq = 1;
 
+  const keepEmptySections =
+    !opts.extraTargets &&
+    !opts.distinctSuits &&
+    opts.reason !== 'wugu' &&
+    opts.reason !== 'custom';
+
   const appendPlayerSections = (
     p: PlayerState,
     zones: ('hand' | 'equip' | 'judge')[],
@@ -463,7 +469,7 @@ export async function askCardPicker(
       const handCards = opts.cardFilter
         ? p.hand.filter((c) => opts.cardFilter!(c, 'hand'))
         : p.hand;
-      if (handCards.length > 0) {
+      if (handCards.length > 0 || keepEmptySections) {
         const showFace = revealHand || p.playerId === chooser.playerId;
         const items = handCards.map((card) => {
           const pickId = `pick_${seq++}`;
@@ -493,7 +499,7 @@ export async function askCardPicker(
       const equipCards = getPlayerEquipList(p).filter((c) =>
         opts.cardFilter ? opts.cardFilter(c, 'equip') : true
       );
-      if (equipCards.length > 0) {
+      if (equipCards.length > 0 || keepEmptySections) {
         const items = equipCards.map((card) => {
           const pickId = `pick_${seq++}`;
           pickMap.set(pickId, {
@@ -522,7 +528,7 @@ export async function askCardPicker(
       const judgeCards = p.judgeZone
         .map((j) => j.card)
         .filter((c) => (opts.cardFilter ? opts.cardFilter(c, 'judge') : true));
-      if (judgeCards.length > 0) {
+      if (judgeCards.length > 0 || keepEmptySections) {
         const items = judgeCards.map((card) => {
           const pickId = `pick_${seq++}`;
           pickMap.set(pickId, {

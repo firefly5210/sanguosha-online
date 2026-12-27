@@ -130,6 +130,12 @@ class AssetManager {
     }
   }
 
+  public getAudioClips(voiceKey: string | undefined): string[] | null {
+    if (!voiceKey) return null;
+    const clips = this.manifest.audio[voiceKey];
+    return clips && clips.length > 0 ? clips : null;
+  }
+
   public playVoiceOrSfx(voiceKey: string | undefined, fallbackSfx: SfxName): void {
     if (sfxSynth.isMuted()) return;
 

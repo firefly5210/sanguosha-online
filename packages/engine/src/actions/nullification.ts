@@ -44,8 +44,10 @@ export function hasUsableNullification(
  * Returns `true` if the target trick / nullification IS nullified, `false` otherwise.
  *
  * Key guarantees (Section 4.1):
- * - 0ms FAST SKIP: Scans all alive players via `hasUsableNullification` before sending
- *   any prompt; if nobody can play a 无懈可击, returns `false` immediately!
+ * - Anti-information-leak for humans: non-source human players (`!isAi && !trustee`)
+ *   are still prompted even when holding zero 无懈可击, so opponents cannot immediately
+ *   deduce whether they hold one.
+ * - AI/trustee seats and the trick's own source player still 0ms fast-skip when empty.
  * - Clockwise order starting from `state.turn.activePlayerId`.
  * - Each played 无懈可击 recursively invokes `askNullification` on itself; if counter-nullified,
  *   continues allowing anyone with a remaining usable 无懈可击 to nullify the original trick.
@@ -61,6 +63,10 @@ export async function askNullification(
   const rawDesc = query.targetDescriptionZh ?? `【${trickLabel}】`;
   const desc = rawDesc.replace(/^对\s*/, '');
 
+  const shouldPromptPlayer = (p: PlayerState): boolean =>
+    hasUsableNullification(engine, p) ||
+    (!p.isAi && !p.trustee && p.playerId !== query.sourcePlayerId);
+
   while (!state.victory && !state.aborted) {
     const aliveOrder = engine.seats.getClockwiseOrder(
       state,
@@ -68,10 +74,7 @@ export async function askNullification(
       true
     );
 
-    // 0ms fast-skip if NO alive player has a usable 无懈可击 (physical or ViewAs)
-    const eligiblePlayers = aliveOrder.filter((p) =>
-      hasUsableNullification(engine, p)
-    );
+    const eligiblePlayers = aliveOrder.filter(shouldPromptPlayer);
     if (eligiblePlayers.length === 0) {
       return false;
     }
@@ -80,7 +83,7 @@ export async function askNullification(
 
     for (const player of eligiblePlayers) {
       if (state.victory || state.aborted) return false;
-      if (!player.alive || !hasUsableNullification(engine, player)) continue;
+      if (!player.alive || !shouldPromptPlayer(player)) continue;
 
       const resp = await askCardResponse(engine, player, {
         usage: 'use',

@@ -33,7 +33,7 @@ export const ChoiceModal: React.FC<ChoiceModalProps> = ({
     totalMs && totalMs > 0 ? Math.max(0, Math.min(1, remainingMs / totalMs)) : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/68 p-3 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-sm">
       <div className="sgs-panel flex w-full max-w-md flex-col overflow-hidden rounded-2xl">
         <div className="flex items-center justify-between border-b border-sgs-gold/30 bg-[#18130e] px-4 py-3">
           <div className="flex items-center gap-2">

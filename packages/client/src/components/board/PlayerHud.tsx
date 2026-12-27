@@ -5,10 +5,10 @@ import {
   QUICK_CHAT_PRESETS,
   SUIT_SYMBOL,
   formatRank,
-  getCardDisplayName,
   getGeneralMeta,
   getSuitColor,
   type CardInstance,
+  type JudgeCardView,
   type PublicPlayerView,
   type SkillMeta,
   type UsableSkillOption,
@@ -20,6 +20,8 @@ import {
   Layers,
   Link2,
   MessageCircleMore,
+  Mic,
+  MicOff,
   ScrollText,
   Send,
   Settings,
@@ -33,6 +35,7 @@ import { sfxSynth } from '../../assets/sfxSynth';
 import { getSkillOptionKey } from '../../store/useGameStore';
 import { GeneralPortrait } from '../common/GeneralPortrait';
 import { SkillMarkBadges } from '../common/SkillMarkBadges';
+import { JudgeZoneStrip } from './JudgeZoneStrip';
 
 export type HandSortMode = 'default' | 'category' | 'suit' | 'rank';
 
@@ -54,6 +57,8 @@ interface PlayerHudProps {
   selectedCardIds: string[];
   selectedCardId: string | null;
   audioMuted: boolean;
+  cardVoiceEnabled?: boolean;
+  resolvingJudges?: JudgeCardView[];
   logOpen: boolean;
   sortMode: HandSortMode;
   autoPassWuxieActive?: boolean;
@@ -66,20 +71,16 @@ interface PlayerHudProps {
   onToggleLog: () => void;
   onToggleTrustee: () => void;
   onToggleAudio: () => void;
+  onToggleCardVoice?: () => void;
   onSurrender: () => void;
   onSendChat: (text: string, presetId?: string) => void;
   onClearAutoPassWuxie?: () => void;
+  onOpenSelfDetail?: () => void;
   onInspectSkillChange?: (
     skill: { nameZh: string; typeLabel: string; descriptionZh: string } | null
   ) => void;
   handRailSlot: React.ReactNode;
 }
-
-const DELAYED_BADGE: Record<string, { char: string; cls: string }> = {
-  lebu_sishu: { char: '乐', cls: 'bg-[#7d2a49] text-[#ffdce8] border-[#e885a9]/70' },
-  bingliang_cunduan: { char: '兵', cls: 'bg-[#5c4820] text-[#fff0c2] border-[#d9b85b]/70' },
-  shandian: { char: '电', cls: 'bg-[#352b73] text-[#e1dcff] border-[#9b8cf5]/70' },
-};
 
 const SelfEquipOverlayRow: React.FC<{
   icon?: React.ReactNode;
@@ -185,6 +186,8 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
   selectedCardIds,
   selectedCardId,
   audioMuted,
+  cardVoiceEnabled = true,
+  resolvingJudges = [],
   logOpen,
   sortMode,
   autoPassWuxieActive = false,
@@ -197,9 +200,11 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
   onToggleLog,
   onToggleTrustee,
   onToggleAudio,
+  onToggleCardVoice,
   onSurrender,
   onSendChat,
   onClearAutoPassWuxie,
+  onOpenSelfDetail,
   onInspectSkillChange,
   handRailSlot,
 }) => {
@@ -297,13 +302,20 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
   const generalSkillIds = new Set(generalSkillMetas.map((s) => s.id));
   const extraUsableSkills = usableSkills.filter((s) => !generalSkillIds.has(s.skillId));
 
+  const hasSelfEquips = Boolean(
+    selfPlayer.equips.weapon ||
+      selfPlayer.equips.armor ||
+      selfPlayer.equips.plusHorse ||
+      selfPlayer.equips.minusHorse
+  );
+
   const hpRatio = selfPlayer.maxHp > 0 ? selfPlayer.hp / selfPlayer.maxHp : 0;
   const hpOrbColor =
     hpRatio > 0.5
-      ? 'from-[#7af08b] to-[#1a8a3e] border-[#b6ffc0]'
+      ? 'from-[#7af08b] via-[#2ec75b] to-[#147a34] border-[#b6ffc0]'
       : hpRatio > 0.25
-        ? 'from-[#ffd56b] to-[#b56c10] border-[#ffe8a3]'
-        : 'from-[#ff7e75] to-[#991a14] border-[#ffb8b2]';
+        ? 'from-[#ffd56b] via-[#e39724] to-[#8c520d] border-[#ffe8a3]'
+        : 'from-[#ff7e75] via-[#d92f27] to-[#7a1410] border-[#ffb8b2]';
 
   const renderEquipOverlay = (
     card: CardInstance | null,
@@ -338,17 +350,17 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
     <div
       className={`relative z-20 flex w-full shrink-0 items-end justify-between bg-gradient-to-t from-[#0f0b07]/95 via-[#18120c]/75 to-transparent ${
         compact
-          ? 'h-[108px] px-1.5 pb-1'
+          ? 'h-[112px] px-1.5 pb-1'
           : large
-            ? 'h-[222px] px-4 pb-2'
-            : 'h-[192px] px-3 pb-1.5'
+            ? 'h-[234px] px-4 pb-2'
+            : 'h-[204px] px-3 pb-1.5'
       }`}
     >
       {/* FAR-LEFT: Authentic Shousha Vertical Column (牌序 / 记录 / Settings Circle) */}
       <div
         className={`relative flex shrink-0 flex-col items-center justify-end ${
           compact
-            ? 'w-[50px] gap-1 pb-0.5'
+            ? 'w-[56px] gap-1 pb-0.5'
             : large
               ? 'w-[76px] gap-2 pb-1.5'
               : 'w-[68px] gap-1.5 pb-1'
@@ -548,6 +560,23 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
                 <span>{audioMuted ? '取消静音' : '关闭音效'}</span>
               </button>
 
+              {onToggleCardVoice && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onToggleCardVoice();
+                  }}
+                  className="flex items-center gap-2 rounded-lg bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-sgs-parchment hover:bg-white/15"
+                >
+                  {cardVoiceEnabled ? (
+                    <Mic className="h-3.5 w-3.5 text-[#7ef0aa]" />
+                  ) : (
+                    <MicOff className="h-3.5 w-3.5 text-[#ff827a]" />
+                  )}
+                  <span>{cardVoiceEnabled ? '牌名语音：开' : '牌名语音：关'}</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={() => {
@@ -602,39 +631,50 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
         {handRailSlot}
       </div>
 
-      {/* RIGHT-ADJACENT TO HAND RAIL: Prominent Shousha Skill Plaques + Hand/Limit Counter */}
+      {/* RIGHT-ADJACENT TO HAND RAIL: Shousha Vertical Stacked Skill Plaques + Hand/Limit Counter */}
       <div
-        className={`flex shrink-0 flex-col items-end justify-end pb-1 pr-2 ${
+        className={`relative flex shrink-0 flex-col items-stretch justify-end pb-0.5 ${
           compact
-            ? 'w-[86px] gap-1'
+            ? 'w-[74px] gap-1 pr-1.5'
             : large
-              ? 'w-[196px] gap-2'
-              : 'w-[164px] gap-1.5'
+              ? 'w-[114px] gap-1.5 pr-2.5'
+              : 'w-[98px] gap-1.5 pr-2'
         }`}
       >
-        {/* Delayed judge icons & self status badges */}
-        {(selfPlayer.judgeZone.length > 0 ||
-          selfPlayer.chained ||
+        {/* Shousha diamond delayed-trick badges (`乐` / `兵` / `电`) floating right beside self portrait top-left & above skill buttons */}
+        {(selfPlayer.judgeZone.length > 0 || resolvingJudges.length > 0) && (
+          <div
+            className={`absolute right-2 z-30 ${
+              compact ? 'bottom-full mb-1.5' : 'bottom-full mb-2.5'
+            }`}
+          >
+            <JudgeZoneStrip
+              judgeZone={selfPlayer.judgeZone}
+              resolvingJudges={resolvingJudges}
+              compact={compact}
+              direction="row"
+            />
+          </div>
+        )}
+
+        {/* Self status badges (+ compact marks so self portrait face stays clear!) */}
+        {(selfPlayer.chained ||
           selfPlayer.drunk ||
           selfPlayer.sealedNonLocked ||
-          selfPlayer.dying) && (
-          <div className="flex flex-wrap items-center justify-end gap-1">
-            {selfPlayer.judgeZone.map((j, idx) => {
-              const badge = DELAYED_BADGE[j.asName] ?? {
-                char: '判',
-                cls: 'bg-purple-800 text-white border-purple-400/50',
-              };
-              const cardLabel = getCardDisplayName(j.card.name, j.card.element);
-              return (
-                <span
-                  key={`${j.card.id}_${idx}`}
-                  title={`${CARD_DEFS[j.asName]?.labelZh ?? j.asName} (${SUIT_SYMBOL[j.card.suit]}${formatRank(j.card.rank)} ${cardLabel})`}
-                  className={`inline-flex h-5 w-5 items-center justify-center rounded border font-serif text-[11px] font-bold shadow ${badge.cls}`}
-                >
-                  {badge.char}
-                </span>
-              );
-            })}
+          selfPlayer.dying ||
+          (compact &&
+            (selfPlayer.marks.length > 0 ||
+              selfPlayer.exiles.some((e) => e.count > 0)))) && (
+          <div className="flex flex-wrap items-center justify-end gap-0.5">
+            {compact &&
+              (selfPlayer.marks.length > 0 ||
+                selfPlayer.exiles.some((e) => e.count > 0)) && (
+                <SkillMarkBadges
+                  marks={selfPlayer.marks}
+                  exiles={selfPlayer.exiles}
+                  compact
+                />
+              )}
             {selfPlayer.chained && (
               <span className="inline-flex items-center gap-0.5 rounded border border-sgs-gold/60 bg-[#251a33]/90 px-1 text-[9px] font-bold text-[#f3d485]">
                 <Link2 className="h-2.5 w-2.5 text-[#c084fc]" />
@@ -659,10 +699,10 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
           </div>
         )}
 
-        {/* Shousha golden skill buttons right above hand/limit */}
+        {/* Shousha vertical stacked metallic skill plaques directly left of portrait */}
         <div
-          className={`flex w-full flex-wrap justify-end gap-1.5 overflow-y-auto sgs-scroll ${
-            compact ? 'max-h-[72px]' : large ? 'max-h-[144px]' : 'max-h-[120px]'
+          className={`flex w-full flex-col items-stretch gap-1 overflow-y-auto sgs-scroll ${
+            compact ? 'max-h-[76px]' : large ? 'max-h-[168px]' : 'max-h-[144px]'
           }`}
         >
           {generalSkillMetas.flatMap((skill) => {
@@ -711,16 +751,16 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
                       sfxSynth.play('ui_click');
                       onToggleSkill(optKey);
                     }}
-                    className={`rounded-md border font-serif font-extrabold tracking-wider transition ${
+                    className={`w-full truncate rounded-[5px] px-1.5 text-center font-serif font-extrabold tracking-widest transition active:scale-95 ${
                       compact
-                        ? 'px-2 py-0.5 text-[10px]'
+                        ? 'min-h-[26px] py-0.5 text-[11px]'
                         : large
-                          ? 'min-w-[82px] px-3.5 py-2 text-[15px]'
-                          : 'min-w-[70px] px-3 py-1.5 text-sm'
+                          ? 'min-h-[42px] py-1.5 text-[16px]'
+                          : 'min-h-[36px] py-1 text-[14.5px]'
                     } ${
                       isActive
-                        ? 'border-[#ffe599] bg-gradient-to-b from-[#cc362d] to-[#7d1915] text-[#fff6df] shadow-[0_0_14px_rgba(255,214,102,0.85)]'
-                        : 'cursor-pointer border-[#f2d07e] bg-gradient-to-b from-[#7a5826] via-[#543a16] to-[#36240d] text-[#ffefba] shadow-gold-glow hover:brightness-115'
+                        ? 'sgs-shousha-skill-active'
+                        : 'sgs-shousha-skill-ready cursor-pointer'
                     }`}
                   >
                     {displayLabel}
@@ -752,16 +792,16 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
                         }
                   )
                 }
-                className={`rounded-md border font-serif font-bold tracking-wider transition ${
+                className={`w-full truncate rounded-[5px] px-1.5 text-center font-serif font-bold tracking-widest transition active:scale-95 ${
                   compact
-                    ? 'px-1.5 py-0.5 text-[10px]'
+                    ? 'min-h-[26px] py-0.5 text-[11px]'
                     : large
-                      ? 'min-w-[82px] px-3.5 py-2 text-[15px]'
-                      : 'min-w-[70px] px-3 py-1.5 text-sm'
+                      ? 'min-h-[42px] py-1.5 text-[16px]'
+                      : 'min-h-[36px] py-1 text-[14.5px]'
                 } ${
                   isSealed
-                    ? 'border-purple-400/40 bg-[#1e1724]/90 text-purple-300/50 line-through'
-                    : 'border-[#a8864c]/75 bg-gradient-to-b from-[#332518]/95 to-[#1f160e]/95 text-[#f0dab0] hover:border-[#f0cf7d] hover:text-[#ffe599]'
+                    ? 'border border-purple-400/40 bg-[#1e1724]/90 text-purple-300/50 line-through'
+                    : 'sgs-shousha-skill-idle cursor-pointer'
                 }`}
               >
                 {skill.nameZh}
@@ -789,16 +829,16 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
                   sfxSynth.play('ui_click');
                   onToggleSkill(optKey);
                 }}
-                className={`rounded-md border font-serif font-bold transition ${
+                className={`w-full truncate rounded-[5px] px-1.5 text-center font-serif font-bold tracking-wider transition active:scale-95 ${
                   compact
-                    ? 'px-2 py-0.5 text-[10px]'
+                    ? 'min-h-[24px] py-0.5 text-[10.5px]'
                     : large
-                      ? 'px-3.5 py-2 text-[15px]'
-                      : 'px-3 py-1.5 text-sm'
+                      ? 'min-h-[38px] py-1 text-[14.5px]'
+                      : 'min-h-[33px] py-1 text-[13px]'
                 } ${
                   isActive
-                    ? 'border-[#ffe599] bg-gradient-to-b from-[#2c7a52] to-[#1a4d33] text-white shadow-gold-glow'
-                    : 'cursor-pointer border-[#65c492] bg-[#183324]/95 text-[#a7f5cb] hover:border-[#ffe599]'
+                    ? 'sgs-shousha-skill-active'
+                    : 'sgs-shousha-skill-ready cursor-pointer'
                 }`}
               >
                 {skill.labelZh}
@@ -807,17 +847,17 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
           })}
         </div>
 
-        {/* Iconic Shousha Hand / Limit Counter (e.g. [叠牌] 12/8) */}
+        {/* Iconic Shousha Hand / Limit Counter (e.g. [叠牌] 7/2) */}
         <div
           title={`当前手牌 ${selfPlayer.handCount} 张 / 手牌上限 ${selfPlayer.handLimit} 张 · 攻击范围 ${selfPlayer.attackRange}`}
-          className={`flex items-center gap-1.5 rounded-md border border-[#b59150]/75 bg-[#1a130c]/95 shadow ${
-            compact ? 'px-2 py-0.5' : large ? 'px-3 py-1' : 'px-2.5 py-0.5'
+          className={`flex items-center justify-center gap-1 rounded-[5px] border border-[#b59150]/75 bg-[#1a130c]/90 shadow ${
+            compact ? 'px-1.5 py-0.5' : large ? 'px-2.5 py-1' : 'px-2 py-0.5'
           }`}
         >
-          <Layers className={large ? 'h-4 w-4 text-[#f3d485]' : 'h-3.5 w-3.5 text-[#f3d485]'} />
+          <Layers className={compact ? 'h-3 w-3 text-[#f3d485]' : large ? 'h-4 w-4 text-[#f3d485]' : 'h-3.5 w-3.5 text-[#f3d485]'} />
           <span
-            className={`font-mono font-black tracking-tight ${
-              compact ? 'text-xs' : large ? 'text-lg' : 'text-base'
+            className={`font-mono font-black leading-none tracking-tight ${
+              compact ? 'text-[11px]' : large ? 'text-base' : 'text-[14.5px]'
             } ${
               selfPlayer.handCount > selfPlayer.handLimit
                 ? 'text-[#ff8f87]'
@@ -831,15 +871,33 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
 
       {/* BOTTOM-RIGHT: Authentic Shousha Vertical Self General Card WITH INTEGRATED EQUIP OVERLAY! */}
       <div
-        role={isValidTarget ? 'button' : undefined}
-        tabIndex={isValidTarget ? 0 : undefined}
-        onClick={isValidTarget ? () => onSelectTarget(selfPlayer.playerId) : undefined}
-        className={`relative shrink-0 overflow-hidden rounded-[9px] border-2 bg-[#1a140e] shadow-[0_6px_24px_rgba(0,0,0,0.82)] transition-all ${
+        role="button"
+        tabIndex={0}
+        onClick={() => {
+          if (isValidTarget) {
+            onSelectTarget(selfPlayer.playerId);
+          } else if (onOpenSelfDetail) {
+            sfxSynth.play('ui_click');
+            onOpenSelfDetail();
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (isValidTarget) {
+              onSelectTarget(selfPlayer.playerId);
+            } else if (onOpenSelfDetail) {
+              sfxSynth.play('ui_click');
+              onOpenSelfDetail();
+            }
+          }
+        }}
+        className={`relative shrink-0 overflow-hidden rounded-[9px] border-2 bg-[#1a140e] shadow-[0_6px_24px_rgba(0,0,0,0.82)] transition-all cursor-pointer ${
           compact
-            ? 'w-[136px] h-[98px]'
+            ? 'w-[148px] h-[104px]'
             : large
-              ? 'w-[214px] h-[212px]'
-              : 'w-[184px] h-[182px]'
+              ? 'w-[198px] h-[222px]'
+              : 'w-[172px] h-[194px]'
         } ${
           isSelectedTarget
             ? 'border-[#ff5a52] shadow-crimson-glow ring-2 ring-[#ff7870]/80 cursor-pointer'
@@ -858,8 +916,28 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
           compact={compact}
           large={large}
           shoushaOverlay
+          hideVersionStamp={hasSelfEquips}
           className="h-full w-full"
         />
+
+        {/* Top-right quick detail button when self is currently selectable as a target */}
+        {isValidTarget && onOpenSelfDetail && (
+          <button
+            type="button"
+            title="查看自己武将与装备详情"
+            aria-label="查看自己详情"
+            onClick={(e) => {
+              e.stopPropagation();
+              sfxSynth.play('ui_click');
+              onOpenSelfDetail();
+            }}
+            className={`absolute z-30 rounded border border-[#e6c87a]/85 bg-[#1a120a]/90 px-1 py-[1px] font-serif text-[10px] font-bold text-[#ffe599] shadow hover:border-[#ffe599] ${
+              compact ? 'right-1 bottom-1' : 'right-1.5 top-10'
+            }`}
+          >
+            详
+          </button>
+        )}
 
         {/* Top-right Shousha circular role seal (先 / 后) matching reference screenshot! */}
         {(selfPlayer.role === 'duelist_a' || selfPlayer.role === 'duelist_b') && (
@@ -885,47 +963,73 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
           </div>
         )}
 
-        {/* Left vertical HP orb + numeric hp/maxHp */}
-        <div
-          className={`pointer-events-none absolute z-20 flex flex-col items-center gap-0.5 rounded bg-black/80 border border-[#c8a253]/55 ${
-            compact ? 'left-1 bottom-1 w-[30px] px-0.5 py-0.5' : 'left-1.5 bottom-1.5 px-1 py-1'
-          }`}
-        >
-          <span
-            className={`rounded-full border bg-gradient-to-br shadow ${
-              compact ? 'h-3 w-3' : large ? 'h-4 w-4' : 'h-3.5 w-3.5'
-            } ${hpOrbColor}`}
-          />
-          <span
-            className={`font-mono font-black leading-none text-[#fff2cc] ${
-              compact ? 'text-[9px]' : large ? 'text-[11px]' : 'text-[10px]'
+        {/* Left vertical Shousha jade magatama HP orbs (fallback to numeric badge on compact or >5 maxHp) */}
+        {!compact && selfPlayer.maxHp <= 5 ? (
+          <div
+            title={`体力 ${Math.max(0, selfPlayer.hp)}/${selfPlayer.maxHp}`}
+            className={`pointer-events-none absolute bottom-1.5 left-1.5 z-20 flex flex-col items-center ${
+              large ? 'gap-[4px]' : 'gap-[3px]'
             }`}
           >
-            {Math.max(0, selfPlayer.hp)}/{selfPlayer.maxHp}
-          </span>
-        </div>
+            {Array.from({ length: selfPlayer.maxHp }, (_, idx) => {
+              const filled = idx < Math.max(0, selfPlayer.hp);
+              return (
+                <span
+                  key={idx}
+                  className={`rounded-full border shadow-sm ${
+                    large ? 'h-4 w-4' : 'h-3.5 w-3.5'
+                  } ${
+                    filled
+                      ? `bg-gradient-to-br ${hpOrbColor}`
+                      : 'border-[#5a4e42] bg-[#1e1813]/85'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        ) : (
+          <div
+            className={`pointer-events-none absolute z-20 flex flex-col items-center gap-0.5 rounded bg-black/80 border border-[#c8a253]/55 ${
+              compact ? 'left-1 bottom-1 w-[30px] px-0.5 py-0.5' : 'left-1.5 bottom-1.5 px-1 py-1'
+            }`}
+          >
+            <span
+              className={`rounded-full border bg-gradient-to-br shadow ${
+                compact ? 'h-3 w-3' : large ? 'h-4 w-4' : 'h-3.5 w-3.5'
+              } ${hpOrbColor}`}
+            />
+            <span
+              className={`font-mono font-black leading-none text-[#fff2cc] ${
+                compact ? 'text-[9px]' : large ? 'text-[11px]' : 'text-[10px]'
+              }`}
+            >
+              {Math.max(0, selfPlayer.hp)}/{selfPlayer.maxHp}
+            </span>
+          </div>
+        )}
 
-        {/* LOWER-HALF INTEGRATED EQUIP & MARKS OVERLAY (strictly right of HP badge — zero overlap!) */}
+        {/* LOWER-HALF INTEGRATED EQUIP & MARKS OVERLAY (strictly right of HP column — zero overlap!) */}
         <div
           className={`absolute z-20 flex flex-col gap-[2px] ${
             compact
-              ? 'bottom-1 right-1 left-[38px]'
+              ? 'bottom-1 right-1 left-[36px]'
               : large
-                ? 'bottom-1.5 right-1.5 left-[38px] gap-[2.5px]'
-                : 'bottom-1.5 right-1.5 left-[34px] gap-[2.5px]'
+                ? 'bottom-1.5 right-1.5 left-[28px] gap-[2.5px]'
+                : 'bottom-1.5 right-1.5 left-[26px] gap-[2.5px]'
           }`}
         >
-          {/* Active marks & exile counters tucked cleanly above equips (like 「镇边 ♥♦♣♠」!) */}
-          {(selfPlayer.marks.length > 0 ||
-            selfPlayer.exiles.some((e) => e.count > 0)) && (
-            <div className="rounded bg-[#120d09]/85 px-1 py-[1px] border border-[#b68f4c]/40">
-              <SkillMarkBadges
-                marks={selfPlayer.marks}
-                exiles={selfPlayer.exiles}
-                compact
-              />
-            </div>
-          )}
+          {/* Active marks & exile counters tucked cleanly above equips (on compact moved to skill column to keep face visible!) */}
+          {!compact &&
+            (selfPlayer.marks.length > 0 ||
+              selfPlayer.exiles.some((e) => e.count > 0)) && (
+              <div className="rounded bg-[#120d09]/85 px-1 py-[1px] border border-[#b68f4c]/40">
+                <SkillMarkBadges
+                  marks={selfPlayer.marks}
+                  exiles={selfPlayer.exiles}
+                  compact
+                />
+              </div>
+            )}
 
           {/* 4 Equip slots right inside bottom-right general card */}
           {renderEquipOverlay(
@@ -966,7 +1070,15 @@ export const PlayerHud: React.FC<PlayerHudProps> = ({
         </div>
 
         {isValidTarget && (
-          <div className="pointer-events-none absolute inset-x-1 top-1/2 z-30 -translate-y-1/2 rounded bg-[#c92820]/92 py-0.5 text-center text-[10px] font-bold text-white shadow">
+          <div
+            className={`pointer-events-none absolute z-30 whitespace-nowrap rounded-full border px-2 py-[1px] font-bold shadow-lg ${
+              compact ? 'right-7 top-1 text-[9px]' : 'left-1/2 top-1.5 -translate-x-1/2 text-[10px]'
+            } ${
+              isSelectedTarget
+                ? 'border-[#ffb5b0] bg-[#c92820]/95 text-white'
+                : 'border-[#ffe28a] bg-[#24180d]/95 text-[#ffe28a]'
+            }`}
+          >
             {isSelectedTarget ? (
               `目标 ${targetOrderIndex + 1}`
             ) : (

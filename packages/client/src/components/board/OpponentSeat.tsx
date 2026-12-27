@@ -4,7 +4,6 @@ import {
   KINGDOM_NAME_ZH,
   SUIT_SYMBOL,
   formatRank,
-  getCardDisplayName,
   getGeneralMeta,
   getSuitColor,
   type CardInstance,
@@ -15,6 +14,7 @@ import { Bot, Link2, Shield, Sparkles, Swords, WifiOff } from 'lucide-react';
 import { GeneralPortrait } from '../common/GeneralPortrait';
 import { SkillMarkBadges } from '../common/SkillMarkBadges';
 import { getKingdomTheme } from '../common/kingdomTheme';
+import { JudgeZoneStrip } from './JudgeZoneStrip';
 
 export interface OpponentCombatHint {
   text: string;
@@ -23,6 +23,7 @@ export interface OpponentCombatHint {
 
 interface OpponentSeatProps {
   player: PublicPlayerView;
+  resolvingJudges?: JudgeCardView[];
   isActiveTurn: boolean;
   thinkingLabelZh?: string | null;
   isValidTarget: boolean;
@@ -34,13 +35,8 @@ interface OpponentSeatProps {
   large?: boolean;
   onSelectTarget: (playerId: string) => void;
   onInspectPlayer?: (player: PublicPlayerView | null) => void;
+  onOpenDetail?: (player: PublicPlayerView) => void;
 }
-
-const DELAYED_BADGE: Record<string, { char: string; cls: string }> = {
-  lebu_sishu: { char: '乐', cls: 'bg-[#7d2a49] text-[#ffdce8] border-[#e885a9]/70' },
-  bingliang_cunduan: { char: '兵', cls: 'bg-[#5c4820] text-[#fff0c2] border-[#d9b85b]/70' },
-  shandian: { char: '电', cls: 'bg-[#352b73] text-[#e1dcff] border-[#9b8cf5]/70' },
-};
 
 /** Vertical Shousha jade magatamas (matches the green orbs along the left edge in reference). */
 const VerticalHpOrbs: React.FC<{
@@ -114,49 +110,40 @@ const MiniEquipStrip: React.FC<{
   icon: React.ReactNode;
   card: CardInstance;
   extra?: string;
+  compact?: boolean;
   large?: boolean;
-}> = ({ icon, card, extra, large = false }) => {
+}> = ({ icon, card, extra, compact = false, large = false }) => {
   const def = CARD_DEFS[card.name];
   const color = getSuitColor(card.suit);
   return (
     <div
       title={`${def.labelZh} (${SUIT_SYMBOL[card.suit]}${formatRank(card.rank)})\n${def.descriptionZh}`}
-      className={`flex items-center gap-1 rounded-[3px] border border-[#b68f4c]/55 bg-[#120d09]/90 px-1.5 py-[1px] leading-tight text-[#f4e6c8] ${
-        large ? 'text-[11px]' : 'text-[10px]'
+      className={`flex items-center rounded-[3px] border border-[#b68f4c]/55 bg-[#120d09]/90 leading-none text-[#f4e6c8] ${
+        compact
+          ? 'h-[14px] gap-0.5 px-1 text-[8px]'
+          : large
+            ? 'gap-1 px-1.5 py-[2px] text-[11px]'
+            : 'gap-1 px-1.5 py-[1.5px] text-[10px]'
       }`}
     >
       <span className="shrink-0 text-[#e6c87a]">{icon}</span>
       <span
-        className={`shrink-0 font-mono font-bold ${large ? 'text-[10.5px]' : 'text-[9.5px]'} ${
+        className={`shrink-0 font-mono font-bold ${
+          compact ? 'text-[7.5px]' : large ? 'text-[10.5px]' : 'text-[9.5px]'
+        } ${
           color === 'red' ? 'text-[#ff6a62]' : 'text-[#ded7c8]'
         }`}
       >
         {SUIT_SYMBOL[card.suit]}
         {formatRank(card.rank)}
       </span>
-      <span className="truncate font-serif font-medium">{def.labelZh}</span>
+      <span className="min-w-0 truncate font-serif font-medium">{def.labelZh}</span>
       {extra && (
-        <span className="ml-auto shrink-0 font-mono text-[9.5px] font-bold text-[#e6c87a]">
+        <span className={`ml-auto shrink-0 font-mono font-bold text-[#e6c87a] ${compact ? 'text-[7.5px]' : 'text-[9.5px]'}`}>
           {extra}
         </span>
       )}
     </div>
-  );
-};
-
-const JudgeIcon: React.FC<{ item: JudgeCardView }> = ({ item }) => {
-  const badge = DELAYED_BADGE[item.asName] ?? {
-    char: '判',
-    cls: 'bg-[#4f3d69] text-white border-purple-300/50',
-  };
-  const cardLabel = getCardDisplayName(item.card.name, item.card.element);
-  return (
-    <span
-      title={`${CARD_DEFS[item.asName]?.labelZh ?? item.asName} (${SUIT_SYMBOL[item.card.suit]}${formatRank(item.card.rank)} ${cardLabel})`}
-      className={`inline-flex h-5 w-5 items-center justify-center rounded border font-serif text-[11px] font-bold shadow ${badge.cls}`}
-    >
-      {badge.char}
-    </span>
   );
 };
 
@@ -172,6 +159,7 @@ const JudgeIcon: React.FC<{ item: JudgeCardView }> = ({ item }) => {
  */
 export const OpponentSeat: React.FC<OpponentSeatProps> = ({
   player,
+  resolvingJudges = [],
   isActiveTurn,
   thinkingLabelZh,
   isValidTarget,
@@ -183,6 +171,7 @@ export const OpponentSeat: React.FC<OpponentSeatProps> = ({
   large = false,
   onSelectTarget,
   onInspectPlayer,
+  onOpenDetail,
 }) => {
   const [inspectOpen, setInspectOpen] = useState(false);
   const setInspect = (next: boolean) => {
@@ -229,9 +218,29 @@ export const OpponentSeat: React.FC<OpponentSeatProps> = ({
             托管
           </span>
         )}
-        {player.judgeZone.map((j, idx) => (
-          <JudgeIcon key={`${j.card.id}_${idx}`} item={j} />
-        ))}
+        {onOpenDetail && (
+          <button
+            type="button"
+            title="查看武将技能与装备详情"
+            aria-label={`查看 ${player.nickname} 详情`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onOpenDetail(player);
+            }}
+            className="ml-0.5 rounded border border-[#e6c87a]/70 bg-[#2d2113] px-1 text-[9px] font-bold leading-[14px] text-[#ffe599] hover:border-[#ffe599] hover:bg-[#42301a]"
+          >
+            详
+          </button>
+        )}
+        {compact &&
+          (player.marks.length > 0 ||
+            player.exiles.some((e) => e.count > 0)) && (
+            <SkillMarkBadges
+              marks={player.marks}
+              exiles={player.exiles}
+              compact
+            />
+          )}
       </div>
 
       {/* Vertical Shousha Portrait Shell */}
@@ -241,6 +250,8 @@ export const OpponentSeat: React.FC<OpponentSeatProps> = ({
         onClick={() => {
           if (isValidTarget) {
             onSelectTarget(player.playerId);
+          } else if (onOpenDetail) {
+            onOpenDetail(player);
           } else {
             setInspect(!inspectOpen);
           }
@@ -249,16 +260,17 @@ export const OpponentSeat: React.FC<OpponentSeatProps> = ({
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             if (isValidTarget) onSelectTarget(player.playerId);
+            else if (onOpenDetail) onOpenDetail(player);
             else setInspect(!inspectOpen);
           }
         }}
         className={`relative rounded-[9px] p-[2px] transition-all duration-200 ${
           compact
-            ? 'w-[98px] h-[86px]'
+            ? 'w-[148px] h-[102px]'
             : mediumShort
               ? 'w-[138px] h-[170px]'
               : large
-                ? 'w-[196px] h-[252px]'
+                ? 'w-[196px] h-[250px]'
                 : 'w-[164px] h-[206px]'
         } ${
           theme.isGod && player.alive && !isActiveTurn && !isValidTarget
@@ -266,6 +278,22 @@ export const OpponentSeat: React.FC<OpponentSeatProps> = ({
             : ''
         } ${isValidTarget ? 'cursor-pointer hover:scale-[1.04]' : 'cursor-pointer'}`}
       >
+        {/* Shousha diamond delayed-trick badges (`乐` / `兵` / `电`) floating right beside opponent portrait */}
+        {(player.judgeZone.length > 0 || resolvingJudges.length > 0) && (
+          <div
+            className={`pointer-events-auto absolute z-30 ${
+              compact ? 'right-full mr-2 top-2' : 'right-full mr-2.5 top-3'
+            }`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <JudgeZoneStrip
+              judgeZone={player.judgeZone}
+              resolvingJudges={resolvingJudges}
+              compact={compact}
+              direction="column"
+            />
+          </div>
+        )}
         <div
           className={`relative flex h-full w-full flex-col overflow-hidden rounded-[7px] border-2 bg-[#1a140e] shadow-[0_6px_18px_rgba(0,0,0,0.7)] transition-all ${
             isSelectedTarget
@@ -285,6 +313,7 @@ export const OpponentSeat: React.FC<OpponentSeatProps> = ({
             compact={compact}
             large={large}
             shoushaOverlay
+            hideVersionStamp={hasEquips}
             className="h-full w-full"
           />
 
@@ -352,14 +381,18 @@ export const OpponentSeat: React.FC<OpponentSeatProps> = ({
             </div>
           )}
 
-          {/* Lower-right compact equip stack + marks overlay */}
-          {(hasEquips || player.marks.length > 0 || player.exiles.some((e) => e.count > 0)) && (
+          {/* Lower-right compact equip stack + marks overlay (clears bottom-left hand counter badge!) */}
+          {(hasEquips || (!compact && (player.marks.length > 0 || player.exiles.some((e) => e.count > 0)))) && (
             <div
-              className={`pointer-events-none absolute bottom-1 right-1 z-20 flex flex-col gap-[2px] ${
-                compact ? 'left-[26px]' : 'left-[30px]'
+              className={`pointer-events-none absolute bottom-1 right-1 z-20 flex flex-col ${
+                compact
+                  ? 'left-[32px] gap-[1px]'
+                  : large
+                    ? 'left-[40px] gap-[2px]'
+                    : 'left-[36px] gap-[2px]'
               }`}
             >
-              {(player.marks.length > 0 || player.exiles.some((e) => e.count > 0)) && (
+              {!compact && (player.marks.length > 0 || player.exiles.some((e) => e.count > 0)) && (
                 <div className="rounded bg-[#120d09]/85 px-1 py-[1px]">
                   <SkillMarkBadges
                     marks={player.marks}
@@ -370,29 +403,39 @@ export const OpponentSeat: React.FC<OpponentSeatProps> = ({
               )}
               {player.equips.weapon && (
                 <MiniEquipStrip
-                  icon={<Swords className="h-3 w-3" />}
+                  icon={<Swords className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} />}
                   card={player.equips.weapon}
                   extra={String(CARD_DEFS[player.equips.weapon.name].attackRange ?? 1)}
+                  compact={compact}
                   large={large}
                 />
               )}
               {player.equips.armor && (
                 <MiniEquipStrip
-                  icon={<Shield className="h-3 w-3" />}
+                  icon={<Shield className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} />}
                   card={player.equips.armor}
+                  compact={compact}
                   large={large}
                 />
               )}
               {(player.equips.plusHorse || player.equips.minusHorse) && (
-                <div className="flex flex-wrap items-center gap-0.5">
+                <div
+                  className={
+                    player.equips.plusHorse && player.equips.minusHorse
+                      ? 'grid grid-cols-2 gap-[2px]'
+                      : 'flex flex-wrap items-center gap-0.5'
+                  }
+                >
                   {player.equips.plusHorse && (
                     <span
                       title={`+1 ${CARD_DEFS[player.equips.plusHorse.name].labelZh} (${SUIT_SYMBOL[player.equips.plusHorse.suit]}${formatRank(player.equips.plusHorse.rank)})`}
-                      className="inline-flex max-w-full items-center gap-0.5 truncate rounded-[3px] border border-[#b68f4c]/50 bg-[#120d09]/90 px-1 text-[8.5px] font-bold text-[#9bd1ff]"
+                      className={`inline-flex min-w-0 items-center gap-0.5 truncate rounded-[3px] border border-[#b68f4c]/50 bg-[#120d09]/90 px-1 font-bold text-[#9bd1ff] ${
+                        compact ? 'h-[14px] text-[7.5px] leading-none' : 'text-[8.5px]'
+                      }`}
                     >
-                      <span>+1</span>
+                      <span className="shrink-0">+1</span>
                       <span
-                        className={`font-mono ${
+                        className={`shrink-0 font-mono ${
                           getSuitColor(player.equips.plusHorse.suit) === 'red'
                             ? 'text-[#ff6a62]'
                             : 'text-[#ded7c8]'
@@ -409,11 +452,13 @@ export const OpponentSeat: React.FC<OpponentSeatProps> = ({
                   {player.equips.minusHorse && (
                     <span
                       title={`-1 ${CARD_DEFS[player.equips.minusHorse.name].labelZh} (${SUIT_SYMBOL[player.equips.minusHorse.suit]}${formatRank(player.equips.minusHorse.rank)})`}
-                      className="inline-flex max-w-full items-center gap-0.5 truncate rounded-[3px] border border-[#b68f4c]/50 bg-[#120d09]/90 px-1 text-[8.5px] font-bold text-[#ff9b8f]"
+                      className={`inline-flex min-w-0 items-center gap-0.5 truncate rounded-[3px] border border-[#b68f4c]/50 bg-[#120d09]/90 px-1 font-bold text-[#ff9b8f] ${
+                        compact ? 'h-[14px] text-[7.5px] leading-none' : 'text-[8.5px]'
+                      }`}
                     >
-                      <span>-1</span>
+                      <span className="shrink-0">-1</span>
                       <span
-                        className={`font-mono ${
+                        className={`shrink-0 font-mono ${
                           getSuitColor(player.equips.minusHorse.suit) === 'red'
                             ? 'text-[#ff6a62]'
                             : 'text-[#ded7c8]'
@@ -447,10 +492,12 @@ export const OpponentSeat: React.FC<OpponentSeatProps> = ({
           </div>
         </div>
 
-        {/* Target lock indicator */}
+        {/* Target lock indicator (tucked below role seal so it never covers 先/后 or nickname!) */}
         {isValidTarget && (
           <div
-            className={`pointer-events-none absolute -right-2.5 -top-2.5 z-40 flex items-center gap-0.5 rounded-full border px-2 py-0.5 text-[11px] font-bold shadow-lg ${
+            className={`pointer-events-none absolute -right-2 z-40 flex items-center gap-0.5 rounded-full border font-bold shadow-lg whitespace-nowrap ${
+              compact ? 'top-[28px] px-1.5 py-[1px] text-[9.5px]' : 'top-[36px] px-2 py-0.5 text-[11px]'
+            } ${
               isSelectedTarget
                 ? 'border-[#ffb5b0] bg-[#c92820] text-white shadow-crimson-glow'
                 : 'border-[#ffe28a] bg-[#24180d] text-[#ffe28a] shadow-gold-glow'
@@ -460,7 +507,7 @@ export const OpponentSeat: React.FC<OpponentSeatProps> = ({
               <span>目标 {targetOrderIndex + 1}</span>
             ) : (
               <>
-                <Sparkles className="h-3 w-3" />
+                <Sparkles className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} />
                 <span>可选</span>
               </>
             )}
@@ -486,7 +533,7 @@ export const OpponentSeat: React.FC<OpponentSeatProps> = ({
       {/* Shousha bottom action / thinking pill (on compact, tucked beside portrait so it never covers center cards!) */}
       {statusText && player.alive && (
         <div
-          className={`flex items-center gap-1 rounded-full border border-[#6be078]/75 bg-[#131d14]/92 px-2 py-[2px] text-[9.5px] font-semibold text-[#c5ffcb] shadow-md whitespace-nowrap ${
+          className={`flex items-center gap-1 rounded-full border border-[#6be078]/75 bg-[#131d14]/90 px-2 py-[2px] text-[9.5px] font-semibold text-[#c5ffcb] shadow-md whitespace-nowrap ${
             compact
               ? 'pointer-events-none absolute left-full top-1/2 ml-1.5 -translate-y-1/2 z-30'
               : 'mt-1 text-[10px] px-2.5'

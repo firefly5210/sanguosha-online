@@ -104,17 +104,73 @@ function createTrickHarness(
   return { engine: engineRef, prompts };
 }
 
-describe('Nullification (无懈可击) Chains & 0ms Fast-Skip', () => {
-  it('skips nullification in 0ms with ZERO prompts when no alive player holds 无懈可击', async () => {
+describe('Nullification (无懈可击) Chains & Anti-Peek Prompts', () => {
+  it('still prompts non-source human players with empty 无懈可击 to avoid leaking hand info, while skipping source and AI seats', async () => {
     const { engine, prompts } = createTrickHarness(3);
-    const [p1] = engine.state.players;
+    const [p1, , p3] = engine.state.players;
+    p3.isAi = true; // AI seat fast-skips when holding no 无懈可击
     const wuzhong = makeCard('wz1', 'wuzhong_shengyou', 'heart', 7);
     p1.hand.push(wuzhong);
 
     await useCard(engine, p1, cardToVirtualCard(wuzhong), []);
 
     expect(p1.hand).toHaveLength(2);
-    expect(prompts.filter((p) => p.request.kind === 'use_or_play_card')).toHaveLength(0);
+    const nullPrompts = prompts.filter(
+      (p) => p.request.kind === 'use_or_play_card' && p.request.reason === 'nullification'
+    );
+    expect(nullPrompts.map((p) => p.playerId)).toEqual(['p2']);
+  });
+
+  it('still prompts human targets lacking 闪 or 杀 to hide empty hands, while fast-skipping 青龙偃月刀 follow-up', async () => {
+    const { engine, prompts } = createTrickHarness(2);
+    const [p1, p2] = engine.state.players;
+
+    // 1) Slash against human p2 with ZERO 闪 -> still prompts p2!
+    const sha = makeCard('sha_bluff', 'sha', 'spade', 7, 'normal');
+    p1.hand.push(sha);
+    await useCard(engine, p1, cardToVirtualCard(sha), ['p2']);
+    expect(p2.hp).toBe(3);
+    expect(
+      prompts.some(
+        (p) =>
+          p.playerId === 'p2' &&
+          p.request.kind === 'use_or_play_card' &&
+          p.request.reason === 'shan' &&
+          p.request.validCardIds.length === 0
+      )
+    ).toBe(true);
+
+    // 2) 南蛮入侵 against human p2 with ZERO 杀 -> still prompts p2!
+    prompts.length = 0;
+    const nm = makeCard('nm_bluff', 'nanman_ruqin', 'spade', 7);
+    p1.hand.push(nm);
+    await useCard(engine, p1, cardToVirtualCard(nm), []);
+    expect(p2.hp).toBe(2);
+    expect(
+      prompts.some(
+        (p) =>
+          p.playerId === 'p2' &&
+          p.request.kind === 'use_or_play_card' &&
+          p.request.reason === 'sha' &&
+          p.request.validCardIds.length === 0
+      )
+    ).toBe(true);
+
+    // 3) 青龙偃月刀 follow-up when attacker p1 has ZERO extra 杀 -> still fast-skips!
+    prompts.length = 0;
+    p1.equips.weapon = makeCard('ql_test', 'qinglong_yanyuedao', 'spade', 5);
+    const sha2 = makeCard('sha_ql', 'sha', 'heart', 7, 'normal');
+    p1.hand.push(sha2);
+    p2.hand.push(makeCard('shan_ql', 'shan', 'diamond', 2));
+    await useCard(engine, p1, cardToVirtualCard(sha2), ['p2']);
+    expect(
+      prompts.some(
+        (p) =>
+          p.playerId === 'p1' &&
+          p.request.kind === 'use_or_play_card' &&
+          p.request.reason === 'sha'
+      )
+    ).toBe(false);
   });
 
   it('supports depth-1 nullification (cancels 无中生有)', async () => {

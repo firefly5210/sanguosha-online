@@ -17,8 +17,25 @@ import {
 } from '../skills/helpers.js';
 import { askCardResponse } from '../actions/card-response.js';
 import { useCard } from '../actions/card-use.js';
+import type { GameEngine } from '../core/GameEngine.js';
+import type { PlayerState } from '../core/GameState.js';
 import { getBasicPlayableSpec } from './basic.js';
 import { isHorseCard } from './equips-horse.js';
+
+function emitWeaponFx(
+  engine: GameEngine,
+  owner: PlayerState,
+  skillId: string,
+  skillNameZh: string
+): void {
+  engine.emitFx({
+    type: 'skill_trigger',
+    playerId: owner.playerId,
+    generalId: owner.generalId ?? 'blank',
+    skillId,
+    skillNameZh,
+  });
+}
 
 const zhugeLiannuSkill: SkillDef = {
   id: 'zhuge_liannu',
@@ -59,6 +76,7 @@ const cixiongShuanggujianSkill: SkillDef = {
         );
         if (!activate) return;
 
+        emitWeaponFx(engine, owner, 'cixiong_shuanggujian', '雌雄双股剑');
         engine.log(
           `${engine.getPlayerDisplayName(owner)} 发动了【雌雄双股剑】！`,
           'skill'
@@ -120,6 +138,7 @@ const qinggangJianSkill: SkillDef = {
         payload.virtualCard.name === 'sha',
       handler: async (ctx, payload) => {
         payload.useCtx.ignoreArmorTargets.add(payload.target.playerId);
+        emitWeaponFx(ctx.engine, ctx.owner, 'qinggang_jian', '青釭剑');
         ctx.engine.log(
           `${ctx.engine.getPlayerDisplayName(ctx.owner)} 的【青釭剑】生效，无视 ${ctx.engine.getPlayerDisplayName(payload.target)} 的防具！`,
           'skill'
@@ -155,6 +174,7 @@ const qinglongYanyuedaoSkill: SkillDef = {
           requiredCardNames: ['sha'],
           keepInProcessing: true,
           skipOnUsed: true,
+          allowFastSkip: true,
           promptText: `【青龙偃月刀】你的【杀】被抵消，是否对 ${engine.getPlayerDisplayName(target)} 再使用一张【杀】？`,
           cancellable: true,
           sourcePlayerId: owner.playerId,
@@ -164,6 +184,7 @@ const qinglongYanyuedaoSkill: SkillDef = {
 
         if (!resp) return;
 
+        emitWeaponFx(engine, owner, 'qinglong_yanyuedao', '青龙偃月刀');
         engine.log(
           `${engine.getPlayerDisplayName(owner)} 发动【青龙偃月刀】追击 ${engine.getPlayerDisplayName(target)}！`,
           'skill'
@@ -321,6 +342,7 @@ const guanshiFuSkill: SkillDef = {
         if (chosen.length === 2) {
           await discardCards(engine, owner, chosen, 'guanshi_fu');
           payload.overrideHit = true;
+          emitWeaponFx(engine, owner, 'guanshi_fu', '贯石斧');
           engine.log(
             `${engine.getPlayerDisplayName(owner)} 发动【贯石斧】弃置两张牌，强制命中！`,
             'skill'
@@ -404,6 +426,7 @@ const qilinGongSkill: SkillDef = {
 
         if (chosenHorse) {
           await discardCards(engine, target, [chosenHorse], 'qilin_gong');
+          emitWeaponFx(engine, owner, 'qilin_gong', '麒麟弓');
           engine.log(
             `${engine.getPlayerDisplayName(owner)} 发动【麒麟弓】弃置了 ${engine.getPlayerDisplayName(target)} 的【${getCardDisplayName(chosenHorse.name)}】！`,
             'skill'
@@ -433,6 +456,7 @@ const gudingDaoSkill: SkillDef = {
         payload.target.hand.length === 0,
       handler: async (ctx, payload) => {
         payload.amount += 1;
+        emitWeaponFx(ctx.engine, ctx.owner, 'guding_dao', '古锭刀');
         ctx.engine.log(
           `${ctx.engine.getPlayerDisplayName(ctx.owner)} 的【古锭刀】生效，伤害 +1！`,
           'skill'
@@ -545,6 +569,7 @@ const zhuqueYushanSkill: SkillDef = {
           '朱雀羽扇'
         );
         if (!activate) return;
+        emitWeaponFx(ctx.engine, ctx.owner, 'zhuque_yushan', '朱雀羽扇');
         payload.virtualCard.element = 'fire';
         for (const src of payload.virtualCard.sourceCards) {
           const proc = ctx.state.processingCards.find((e) => e.card.id === src.id);
@@ -594,6 +619,7 @@ const hanbingJianSkill: SkillDef = {
         if (!activate) return;
 
         payload.prevented = true;
+        emitWeaponFx(engine, owner, 'hanbing_jian', '寒冰剑');
         engine.log(
           `${engine.getPlayerDisplayName(owner)} 发动【寒冰剑】，防止伤害并改为弃置 ${engine.getPlayerDisplayName(target)} 的牌！`,
           'skill'

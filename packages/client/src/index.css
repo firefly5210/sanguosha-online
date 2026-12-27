@@ -90,6 +90,128 @@
   animation: shousha-turn-pulse 2s ease-in-out infinite;
 }
 
+/* Shousha metallic action buttons (确定 / 重铸 / 取消 / 结束出牌) */
+.sgs-shousha-btn-confirm-ready {
+  background: linear-gradient(180deg, #b8c28c 0%, #83915a 46%, #5f6c3c 100%);
+  border: 2px solid #e7efb4;
+  color: #fff6c9;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 8px rgba(242, 212, 114, 0.45);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 224, 0.65),
+    inset 0 -2px 4px rgba(32, 40, 14, 0.7),
+    0 3px 12px rgba(0, 0, 0, 0.65);
+}
+
+.sgs-shousha-btn-confirm-ready:hover {
+  filter: brightness(1.1);
+}
+
+.sgs-shousha-btn-confirm-disabled {
+  background: linear-gradient(180deg, #8e918e 0%, #686b68 50%, #4b4d4b 100%);
+  border: 2px solid #b8bbb6;
+  color: #dce0da;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -2px 4px rgba(20, 22, 20, 0.6),
+    0 3px 10px rgba(0, 0, 0, 0.55);
+}
+
+.sgs-shousha-btn-olive {
+  background: linear-gradient(180deg, #4b5239 0%, #2f3423 55%, #1e2116 100%);
+  border: 1.5px solid #9da37b;
+  color: #f4d87c;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  box-shadow:
+    inset 0 1px 0 rgba(226, 232, 178, 0.32),
+    0 3px 10px rgba(0, 0, 0, 0.6);
+}
+
+.sgs-shousha-btn-olive:hover {
+  border-color: #ffe38f;
+  filter: brightness(1.14);
+}
+
+.sgs-shousha-btn-choice {
+  background: linear-gradient(180deg, #697246 0%, #4b5330 55%, #373d21 100%);
+  border: 1.5px solid #c5ce8d;
+  color: #ffea9c;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(242, 247, 198, 0.42),
+    0 3px 10px rgba(0, 0, 0, 0.58);
+}
+
+.sgs-shousha-btn-choice:hover {
+  border-color: #fff0a8;
+  filter: brightness(1.12);
+}
+
+.sgs-shousha-btn-end-text {
+  background: linear-gradient(180deg, rgba(32, 24, 15, 0.52) 0%, rgba(16, 12, 7, 0.62) 100%);
+  border: 1px solid rgba(235, 200, 106, 0.45);
+  color: #f7da74;
+  text-shadow:
+    0 2px 3px rgba(0, 0, 0, 0.95),
+    0 0 8px rgba(0, 0, 0, 0.85),
+    0 0 10px rgba(240, 196, 78, 0.4);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.42);
+}
+
+.sgs-shousha-btn-end-text:hover {
+  border-color: #ffe899;
+  background: linear-gradient(180deg, rgba(64, 42, 18, 0.72) 0%, rgba(36, 22, 10, 0.78) 100%);
+  color: #fff0a8;
+}
+
+/* Shousha skill plaques directly left of self portrait */
+.sgs-shousha-skill-idle {
+  background: linear-gradient(180deg, #5e5c53 0%, #3d3b34 55%, #2a2823 100%);
+  border: 1.5px solid #918c7d;
+  color: #dcd6c6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 2px 6px rgba(0, 0, 0, 0.58);
+}
+
+.sgs-shousha-skill-idle:hover {
+  border-color: #e6c87a;
+  color: #fff0be;
+}
+
+.sgs-shousha-skill-ready {
+  background: linear-gradient(180deg, #a8b876 0%, #738249 52%, #4e592f 100%);
+  border: 1.5px solid #e9f2ae;
+  color: #fff8cf;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.88), 0 0 6px rgba(255, 232, 130, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 218, 0.58),
+    0 0 10px rgba(212, 222, 118, 0.48),
+    0 3px 8px rgba(0, 0, 0, 0.62);
+}
+
+.sgs-shousha-skill-ready:hover {
+  filter: brightness(1.12);
+}
+
+.sgs-shousha-skill-active {
+  background: linear-gradient(180deg, #cf483b 0%, #96231c 55%, #681410 100%);
+  border: 1.5px solid #ffe699;
+  color: #fff7dc;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 175, 0.48),
+    0 0 14px rgba(255, 200, 92, 0.8),
+    0 3px 8px rgba(0, 0, 0, 0.65);
+}
+
+/* Shousha crisp red-to-amber horizontal timer bar */
+.sgs-shousha-progress-fill {
+  background: linear-gradient(90deg, #e02920 0%, #eb4d2c 52%, #f09536 82%, #f7cb5e 100%);
+  box-shadow: 0 0 8px rgba(240, 128, 48, 0.55);
+}
+
 /* Shimmer for 神将 frames */
 @keyframes shen-shimmer {
   0% {
@@ -252,63 +374,76 @@
     both;
 }
 
-/* Judge-card 3D flip animation */
-.sgs-judge-flip-scene {
-  perspective: 900px;
-}
-
-.sgs-judge-flip-card {
-  position: relative;
-  transform-style: preserve-3d;
-  animation: fx-judge-flip 2.45s cubic-bezier(0.2, 0.85, 0.28, 1) both;
-}
-
-.sgs-judge-face {
-  position: absolute;
-  inset: 0;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-}
-
-.sgs-judge-face-back {
-  transform: rotateY(180deg);
-}
-
-@keyframes fx-judge-flip {
+/* Judge-card dual-layer 2D scaleX flip (ZERO preserve-3d/overflow-hidden flattening or mirroring in Chromium/WebView!) */
+@keyframes fx-judge-panel {
   0% {
     opacity: 0;
-    transform: translateY(14px) scale(0.75) rotateY(0deg);
+    transform: translate(-50%, -50%) scale(0.86);
   }
   10% {
     opacity: 1;
-    transform: translateY(0) scale(1.02) rotateY(0deg);
+    transform: translate(-50%, -50%) scale(1.02);
   }
-  26% {
+  18%, 84% {
     opacity: 1;
-    transform: translateY(-4px) scale(1.1) rotateY(180deg);
-  }
-  34% {
-    opacity: 1;
-    transform: translateY(0) scale(1) rotateY(180deg);
-  }
-  84% {
-    opacity: 1;
-    transform: translateY(0) scale(1) rotateY(180deg);
+    transform: translate(-50%, -50%) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translateY(-10px) scale(0.92) rotateY(180deg);
+    transform: translate(-50%, -50%) scale(0.94);
+  }
+}
+
+@keyframes fx-judge-back {
+  0% {
+    opacity: 0;
+    transform: scale(0.85) scaleX(1);
+  }
+  9% {
+    opacity: 1;
+    transform: scale(1) scaleX(1);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.04) scaleX(0);
+  }
+  18.01%, 100% {
+    opacity: 0;
+    transform: scale(1) scaleX(0);
+  }
+}
+
+@keyframes fx-judge-front {
+  0%, 17.99% {
+    opacity: 0;
+    transform: scale(1.04) scaleX(0);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.04) scaleX(0);
+  }
+  30% {
+    opacity: 1;
+    transform: scale(1.08) scaleX(1);
+  }
+  38%, 84% {
+    opacity: 1;
+    transform: scale(1) scaleX(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.94) translateY(-6px) scaleX(1);
   }
 }
 
 @keyframes fx-judge-stamp {
   0%, 24% {
     opacity: 0;
-    transform: scale(1.42) translateY(4px);
+    transform: scale(1.36) translateY(4px);
   }
   35% {
     opacity: 1;
-    transform: scale(0.96) translateY(0);
+    transform: scale(0.97) translateY(0);
   }
   42%, 84% {
     opacity: 1;
@@ -316,8 +451,20 @@
   }
   100% {
     opacity: 0;
-    transform: scale(0.94) translateY(-6px);
+    transform: scale(0.94) translateY(-4px);
   }
+}
+
+.animate-fx-judge-panel {
+  animation: fx-judge-panel 2.45s cubic-bezier(0.2, 0.85, 0.28, 1) both;
+}
+
+.animate-fx-judge-back {
+  animation: fx-judge-back 2.45s cubic-bezier(0.2, 0.85, 0.28, 1) both;
+}
+
+.animate-fx-judge-front {
+  animation: fx-judge-front 2.45s cubic-bezier(0.2, 0.85, 0.28, 1) both;
 }
 
 .animate-fx-judge-stamp {

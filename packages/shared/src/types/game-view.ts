@@ -100,6 +100,7 @@ export interface DiscardCardEntry {
   card: CardInstance;
   fromPlayerId?: string;
   fromLabelZh?: string;
+  toLabelZh?: string;
   actionZh?: string;
   virtualName?: CardName;
   virtualElement?: DamageElement;

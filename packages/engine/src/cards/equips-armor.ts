@@ -1,7 +1,24 @@
 import type { EventBus } from '../core/EventBus.js';
+import type { GameEngine } from '../core/GameEngine.js';
+import type { PlayerState } from '../core/GameState.js';
 import { registerEquipSkill } from '../skills/registry.js';
 import type { SkillDef } from '../skills/types.js';
 import { recoverHp } from '../actions/hp.js';
+
+function emitArmorFx(
+  engine: GameEngine,
+  owner: PlayerState,
+  skillId: string,
+  skillNameZh: string
+): void {
+  engine.emitFx({
+    type: 'skill_trigger',
+    playerId: owner.playerId,
+    generalId: owner.generalId ?? 'blank',
+    skillId,
+    skillNameZh,
+  });
+}
 
 const baguaZhenSkill: SkillDef = {
   id: 'bagua_zhen',
@@ -28,6 +45,7 @@ const renwangDunSkill: SkillDef = {
         payload.virtualCard.color === 'black',
       handler: async (ctx, payload) => {
         payload.useCtx.nullifiedTargets.add(ctx.owner.playerId);
+        emitArmorFx(ctx.engine, ctx.owner, 'renwang_dun', '仁王盾');
         ctx.engine.log(
           `${ctx.engine.getPlayerDisplayName(ctx.owner)} 的【仁王盾】生效，黑色【杀】无效！`,
           'skill'
@@ -63,6 +81,7 @@ const tengjiaSkill: SkillDef = {
       },
       handler: async (ctx, payload) => {
         payload.useCtx.nullifiedTargets.add(ctx.owner.playerId);
+        emitArmorFx(ctx.engine, ctx.owner, 'tengjia', '藤甲');
         ctx.engine.log(
           `${ctx.engine.getPlayerDisplayName(ctx.owner)} 的【藤甲】生效，该牌对其无效！`,
           'skill'
@@ -78,6 +97,7 @@ const tengjiaSkill: SkillDef = {
         payload.element === 'fire',
       handler: async (ctx, payload) => {
         payload.amount += 1;
+        emitArmorFx(ctx.engine, ctx.owner, 'tengjia', '藤甲');
         ctx.engine.log(
           `${ctx.engine.getPlayerDisplayName(ctx.owner)} 装备【藤甲】，火焰伤害 +1！`,
           'skill'
@@ -104,6 +124,7 @@ const baiyinShiziSkill: SkillDef = {
         payload.amount > 1,
       handler: async (ctx, payload) => {
         payload.amount = 1;
+        emitArmorFx(ctx.engine, ctx.owner, 'baiyin_shizi', '白银狮子');
         ctx.engine.log(
           `${ctx.engine.getPlayerDisplayName(ctx.owner)} 的【白银狮子】生效，伤害锁定为 1 点！`,
           'skill'
@@ -141,6 +162,7 @@ export function attachArmorSystemListeners(eventBus: EventBus): void {
         ) {
           const owner = engine.state.playerMap.get(move.fromPlayerId);
           if (owner && owner.alive && owner.hp < owner.maxHp) {
+            emitArmorFx(engine, owner, 'baiyin_shizi', '白银狮子');
             engine.log(
               `${engine.getPlayerDisplayName(owner)} 失去装备区的【白银狮子】，回复 1 点体力！`,
               'skill'

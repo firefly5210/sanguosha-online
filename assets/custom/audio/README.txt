@@ -20,6 +20,15 @@ GET /assets/manifest.json。触发技能或阵亡时，若存在多条编号语�
      jie_xusheng_die.mp3
      xuyou_die.wav
 
+3. 基本牌 / 锦囊牌出牌语音（可选覆盖内置 `packages/client/public/audio/cards/*.mp3`）：
+   card_<cardName>[_<序号>].<ext>
+   示例：
+     card_sha.mp3 / card_sha_1.mp3
+     card_sha_fire.mp3
+     card_sha_thunder.mp3
+     card_shan.mp3
+     card_wuxie_keji.mp3
+
 ## V1 18 名武将与技能 ID 对照表
 
 - jie_xusheng       (界徐盛)   : pojun (破军)

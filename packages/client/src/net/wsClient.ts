@@ -6,6 +6,7 @@ import type {
   S2CMessage,
 } from '@sgs/shared';
 import { assetManager } from '../assets/assetManager';
+import { cardVoice } from '../assets/cardVoice';
 import { sfxSynth } from '../assets/sfxSynth';
 import { useGameStore } from '../store/useGameStore';
 
@@ -57,13 +58,17 @@ function triggerFxAudio(events: FxEvent[]): void {
         );
         break;
       case 'death':
-        assetManager.playVoiceOrSfx(ev.voiceKey ?? `${ev.generalId}_die`, 'defeat');
+        assetManager.playVoiceOrSfx(ev.voiceKey ?? `${ev.generalId}_die`, 'death_gong');
         break;
-      case 'damage':
-        if (ev.element === 'fire') sfxSynth.play('fire');
-        else if (ev.element === 'thunder') sfxSynth.play('thunder');
-        else sfxSynth.play('damage');
+      case 'damage': {
+        const heavy = ev.amount >= 2;
+        if (ev.element === 'fire') sfxSynth.play(heavy ? 'fire_heavy' : 'fire');
+        else if (ev.element === 'thunder')
+          sfxSynth.play(heavy ? 'thunder_heavy' : 'thunder');
+        else sfxSynth.play(heavy ? 'damage_heavy' : 'damage');
+        if (ev.chained) sfxSynth.play('chain');
         break;
+      }
       case 'heal':
         sfxSynth.play('peach');
         break;
@@ -83,12 +88,13 @@ function triggerFxAudio(events: FxEvent[]): void {
         } else if (cardName === 'shan') {
           sfxSynth.play('dodge');
         } else if (cardName === 'tao') {
-          sfxSynth.play('peach');
+          sfxSynth.play('card_play');
         } else if (cardName === 'jiu') {
           sfxSynth.play('wine');
         } else {
           sfxSynth.play('card_play');
         }
+        cardVoice.announceCardUse(cardName, elem);
         break;
       }
       default:
@@ -349,6 +355,7 @@ class WsClient {
         const selfId = store.session.playerId ?? msg.finalState.self.playerId;
         const won = Boolean(selfId && msg.result.winnerPlayerIds.includes(selfId));
         sfxSynth.play(won ? 'victory' : 'defeat');
+        cardVoice.announceOutcome(won ? 'victory' : 'defeat');
         break;
       }
 

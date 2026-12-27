@@ -4,9 +4,13 @@ export type SfxName =
   | 'peach'
   | 'wine'
   | 'fire'
+  | 'fire_heavy'
   | 'thunder'
+  | 'thunder_heavy'
   | 'chain'
   | 'damage'
+  | 'damage_heavy'
+  | 'death_gong'
   | 'skill'
   | 'judge'
   | 'card_play'
@@ -17,10 +21,22 @@ export type SfxName =
 
 const MUTE_STORAGE_KEY = 'sgs_audio_muted';
 
+const BUNDLED_SFX_MP3: Partial<Record<SfxName, string>> = {
+  damage: '/audio/sfx/damage.mp3?v=1',
+  damage_heavy: '/audio/sfx/damage_heavy.mp3?v=1',
+  fire: '/audio/sfx/fire.mp3?v=1',
+  fire_heavy: '/audio/sfx/fire_heavy.mp3?v=1',
+  thunder: '/audio/sfx/thunder.mp3?v=1',
+  thunder_heavy: '/audio/sfx/thunder_heavy.mp3?v=1',
+  peach: '/audio/sfx/heal.mp3?v=1',
+  death_gong: '/audio/sfx/death_gong.mp3?v=1',
+};
+
 class SfxSynth {
   private ctx: AudioContext | null = null;
   private muted = false;
   private noiseBuffer: AudioBuffer | null = null;
+  private readonly mp3Missing = new Set<string>();
 
   constructor() {
     try {
@@ -88,6 +104,37 @@ class SfxSynth {
 
   public play(name: SfxName): void {
     if (this.muted) return;
+
+    // Prefer loudness-normalized bundled MP3 SFX for punchy speaker reproduction
+    const mp3Url = BUNDLED_SFX_MP3[name];
+    if (
+      mp3Url &&
+      !this.mp3Missing.has(mp3Url) &&
+      typeof window !== 'undefined' &&
+      typeof Audio !== 'undefined'
+    ) {
+      try {
+        const audio = new Audio(mp3Url);
+        audio.volume = 1.0;
+        audio.onerror = () => {
+          this.mp3Missing.add(mp3Url);
+        };
+        const p = audio.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            this.playSynthFallback(name);
+          });
+        }
+        return;
+      } catch {
+        // Fall through to Web Audio synthesis
+      }
+    }
+
+    this.playSynthFallback(name);
+  }
+
+  private playSynthFallback(name: SfxName): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
 
@@ -107,16 +154,28 @@ class SfxSynth {
           this.playWine(ctx, now);
           break;
         case 'fire':
-          this.playFire(ctx, now);
+          this.playFire(ctx, now, false);
+          break;
+        case 'fire_heavy':
+          this.playFire(ctx, now, true);
           break;
         case 'thunder':
-          this.playThunder(ctx, now);
+          this.playThunder(ctx, now, false);
+          break;
+        case 'thunder_heavy':
+          this.playThunder(ctx, now, true);
           break;
         case 'chain':
           this.playChain(ctx, now);
           break;
         case 'damage':
-          this.playDamage(ctx, now);
+          this.playDamage(ctx, now, false);
+          break;
+        case 'damage_heavy':
+          this.playDamage(ctx, now, true);
+          break;
+        case 'death_gong':
+          this.playDeathGong(ctx, now);
           break;
         case 'skill':
           this.playSkill(ctx, now);
@@ -219,11 +278,17 @@ class SfxSynth {
     this.tone(ctx, 'sine', 520, 880, now, 0.13, 0.11);
   }
 
+  /** Classic Shousha "登-登-丁" three-step bright healing chime. */
   private playPeach(ctx: AudioContext, now: number): void {
-    const notes = [523.25, 659.25, 783.99, 1046.5];
-    notes.forEach((f, idx) => {
-      this.tone(ctx, 'triangle', f, f * 1.01, now + idx * 0.055, 0.24, 0.1);
-    });
+    // 登 (D5) -> 登 (G5) -> 丁 (D6, bright lingering overtone)
+    this.tone(ctx, 'triangle', 587.33, 587.33, now, 0.14, 0.14);
+    this.tone(ctx, 'sine', 1174.66, 1174.66, now, 0.12, 0.05);
+
+    this.tone(ctx, 'triangle', 783.99, 783.99, now + 0.11, 0.15, 0.15);
+    this.tone(ctx, 'sine', 1567.98, 1567.98, now + 0.11, 0.13, 0.05);
+
+    this.tone(ctx, 'sine', 1174.66, 1174.66, now + 0.23, 0.62, 0.18);
+    this.tone(ctx, 'triangle', 1760.0, 1760.0, now + 0.23, 0.42, 0.06);
   }
 
   private playWine(ctx: AudioContext, now: number): void {
@@ -231,16 +296,32 @@ class SfxSynth {
     this.tone(ctx, 'triangle', 440, 392, now + 0.08, 0.22, 0.09);
   }
 
-  private playFire(ctx: AudioContext, now: number): void {
-    this.noise(ctx, 'bandpass', 650, 220, 0.9, now, 0.36, 0.28);
-    this.noise(ctx, 'highpass', 1800, 900, 1.2, now + 0.03, 0.28, 0.12);
-    this.tone(ctx, 'sawtooth', 160, 58, now, 0.32, 0.13);
+  /** Fire damage: crisp blaze (1hp) vs roaring explosion + deep rumble (>=2hp). */
+  private playFire(ctx: AudioContext, now: number, heavy: boolean): void {
+    if (heavy) {
+      this.noise(ctx, 'bandpass', 520, 160, 0.65, now, 0.52, 0.36);
+      this.noise(ctx, 'highpass', 2000, 750, 1.0, now + 0.02, 0.44, 0.18);
+      this.tone(ctx, 'sawtooth', 150, 42, now, 0.44, 0.2);
+      this.tone(ctx, 'sine', 110, 34, now, 0.48, 0.32);
+    } else {
+      this.noise(ctx, 'bandpass', 760, 260, 0.9, now, 0.32, 0.25);
+      this.noise(ctx, 'highpass', 1900, 1000, 1.2, now + 0.02, 0.24, 0.11);
+      this.tone(ctx, 'sawtooth', 175, 65, now, 0.24, 0.11);
+    }
   }
 
-  private playThunder(ctx: AudioContext, now: number): void {
-    this.noise(ctx, 'bandpass', 3200, 260, 0.7, now, 0.38, 0.3);
-    this.tone(ctx, 'sawtooth', 980, 95, now, 0.14, 0.16);
-    this.tone(ctx, 'sine', 120, 38, now + 0.04, 0.36, 0.24);
+  /** Thunder damage: sharp arc snap (1hp) vs piercing thunderclap + sub roll (>=2hp). */
+  private playThunder(ctx: AudioContext, now: number, heavy: boolean): void {
+    if (heavy) {
+      this.noise(ctx, 'highpass', 2400, 420, 0.6, now, 0.14, 0.34);
+      this.noise(ctx, 'bandpass', 2800, 160, 0.55, now + 0.03, 0.56, 0.36);
+      this.tone(ctx, 'sawtooth', 1240, 80, now, 0.16, 0.2);
+      this.tone(ctx, 'sine', 128, 30, now + 0.04, 0.52, 0.34);
+    } else {
+      this.noise(ctx, 'bandpass', 3200, 320, 0.75, now, 0.28, 0.26);
+      this.tone(ctx, 'sawtooth', 980, 120, now, 0.11, 0.14);
+      this.tone(ctx, 'sine', 130, 46, now + 0.03, 0.26, 0.2);
+    }
   }
 
   private playChain(ctx: AudioContext, now: number): void {
@@ -249,9 +330,34 @@ class SfxSynth {
     this.noise(ctx, 'bandpass', 3600, 2400, 4.0, now, 0.15, 0.12);
   }
 
-  private playDamage(ctx: AudioContext, now: number): void {
-    this.tone(ctx, 'sine', 150, 42, now, 0.22, 0.28);
-    this.noise(ctx, 'lowpass', 900, 180, 0.8, now, 0.16, 0.22);
+  /**
+   * Normal damage:
+   * - 1 HP: classic Shousha crisp "tua!" slap transient + tight mid-low thump.
+   * - >=2 HP: heavy double-layered impact + metallic crack + deep sub punch.
+   */
+  private playDamage(ctx: AudioContext, now: number, heavy: boolean): void {
+    if (heavy) {
+      // Heavy multi-point blow
+      this.noise(ctx, 'bandpass', 1750, 320, 1.1, now, 0.16, 0.36);
+      this.noise(ctx, 'lowpass', 720, 110, 0.7, now + 0.02, 0.32, 0.3);
+      this.tone(ctx, 'triangle', 220, 42, now, 0.24, 0.32);
+      this.tone(ctx, 'sine', 145, 32, now + 0.01, 0.34, 0.36);
+    } else {
+      // Iconic crisp "tua!" 1-HP hit
+      this.noise(ctx, 'bandpass', 2100, 520, 1.6, now, 0.095, 0.3);
+      this.tone(ctx, 'triangle', 320, 62, now, 0.12, 0.26);
+      this.tone(ctx, 'sine', 185, 52, now, 0.15, 0.24);
+    }
+  }
+
+  /** Iconic Shousha death high-pitched resonant bell/gong "登！". */
+  private playDeathGong(ctx: AudioContext, now: number): void {
+    // Crisp high bell fundamental + harmonic overtones + subtle low drum weight
+    this.tone(ctx, 'sine', 880.0, 874.0, now, 1.35, 0.24);
+    this.tone(ctx, 'triangle', 1318.5, 1310.0, now, 1.05, 0.12);
+    this.tone(ctx, 'sine', 1760.0, 1748.0, now, 0.85, 0.07);
+    this.noise(ctx, 'bandpass', 3400, 1800, 2.5, now, 0.05, 0.14);
+    this.tone(ctx, 'sine', 146.83, 98.0, now, 0.65, 0.18);
   }
 
   private playSkill(ctx: AudioContext, now: number): void {

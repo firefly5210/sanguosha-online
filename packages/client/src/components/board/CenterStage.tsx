@@ -36,11 +36,231 @@ function formatClock(): string {
   return `${hh}:${mm}`;
 }
 
+export interface CentralDiscardZoneProps {
+  gameState: ClientGameState;
+  compact?: boolean;
+  /** Hide the expanded 五谷 row while the player's own interactive card_picker modal is open. */
+  hideWuguOverlay?: boolean;
+}
+
+/**
+ * Shousha central battlefield zone showing cards currently resolving AND cards
+ * that just entered the discard pile / table (e.g. "苏越 重铸", "界大乔 对 孙权").
+ * When 五谷丰登 reveals cards into `processingCards`, displays them directly as
+ * an enlarged frameless horizontal row (with a top-right temporary collapse button)
+ * so players clearly see every card available when deciding 无懈可击 or waiting.
+ */
+export const CentralDiscardZone: React.FC<CentralDiscardZoneProps> = ({
+  gameState,
+  compact = false,
+  hideWuguOverlay = false,
+}) => {
+  const [wuguCollapsed, setWuguCollapsed] = useState(false);
+
+  const processing = gameState.processingCards;
+  const wuguCards = useMemo(
+    () =>
+      processing.filter(
+        (p) => p.labelZh === '五谷丰登' && p.virtualName !== 'wugu_fengdeng'
+      ),
+    [processing]
+  );
+  const wuguKey = useMemo(
+    () => wuguCards.map((c) => c.card.id).join(','),
+    [wuguCards]
+  );
+
+  // Auto-expand whenever a new 五谷丰登 pool appears (reset when cleared)
+  const prevWuguLenRef = useRef(0);
+  useEffect(() => {
+    if (prevWuguLenRef.current === 0 && wuguCards.length > 0) {
+      setWuguCollapsed(false);
+    }
+    prevWuguLenRef.current = wuguCards.length;
+  }, [wuguCards.length, wuguKey]);
+
+  const processingIds = useMemo(
+    () => new Set(processing.map((p) => p.card.id)),
+    [processing]
+  );
+
+  // Show cards that just entered discard pile / table (keep up to 6 on desktop, 4 on compact)
+  const recentTrail = useMemo(() => {
+    const source = gameState.recentTableCards ?? gameState.discardHistory ?? [];
+    return source
+      .filter((entry) => !processingIds.has(entry.card.id))
+      .slice(compact ? -4 : -6);
+  }, [gameState.recentTableCards, gameState.discardHistory, compact, processingIds]);
+
+  const showExpandedWugu = wuguCards.length > 0 && !hideWuguOverlay && !wuguCollapsed;
+
+  const formatEntryStamp = (entry: DiscardCardEntry): string => {
+    if (entry.fromLabelZh && entry.toLabelZh) {
+      return `${entry.fromLabelZh}\n对 ${entry.toLabelZh}`;
+    }
+    if (entry.fromLabelZh && entry.actionZh) {
+      return `${entry.fromLabelZh}\n${entry.actionZh}`;
+    }
+    return entry.actionZh ?? entry.fromLabelZh ?? '弃置';
+  };
+
+  return (
+    <div
+      className={`pointer-events-none relative flex w-full flex-1 min-h-0 items-center justify-center ${
+        compact ? 'px-4 py-1' : 'px-16 py-2'
+      }`}
+    >
+      {/* Frameless enlarged 五谷丰登 revealed row with top-right collapse/expand toggle */}
+      {wuguCards.length > 0 && !hideWuguOverlay && (
+        <div className="pointer-events-auto absolute inset-x-0 top-1/2 z-30 flex -translate-y-1/2 flex-col items-center justify-center px-3">
+          {showExpandedWugu ? (
+            <div className={`relative flex max-w-[94vw] flex-col items-center ${compact ? 'gap-0.5' : 'gap-1.5'}`}>
+              {/* Top-right compact collapse toggle (no outer heavy modal box!) */}
+              <div className="flex w-full items-center justify-between gap-3 px-1">
+                <span
+                  className={`rounded-full border border-[#e6c87a]/70 bg-[#1a120a]/85 font-serif font-bold tracking-widest text-[#ffe599] shadow ${
+                    compact ? 'px-2 py-0 text-[10px] leading-[18px]' : 'px-2.5 py-0.5 text-[11px]'
+                  }`}
+                >
+                  五谷丰登 · 余 {wuguCards.length} 张
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfxSynth.play('ui_click');
+                    setWuguCollapsed(true);
+                  }}
+                  aria-label="收起五谷丰登"
+                  className={`rounded-full border border-[#d6b260]/75 bg-[#20160d]/90 font-serif font-bold text-[#ffe599] shadow transition hover:border-[#ffe599] hover:bg-[#332415] active:scale-95 ${
+                    compact ? 'px-2 py-0 text-[10px] leading-[18px]' : 'px-2.5 py-0.5 text-[11px]'
+                  }`}
+                >
+                  收起
+                </button>
+              </div>
+              <div
+                className={`sgs-scroll flex max-w-[92vw] items-center justify-center overflow-x-auto ${
+                  compact ? 'gap-1.5 px-1 py-0.5' : 'gap-3 px-2 py-1.5'
+                }`}
+              >
+                {wuguCards.map((item, idx) => (
+                  <div
+                    key={`wugu_${item.card.id}_${idx}`}
+                    className="animate-card-pop shrink-0 rounded-md ring-2 ring-[#ffe184]/90 shadow-[0_8px_22px_rgba(0,0,0,0.75)]"
+                  >
+                    <CardView
+                      card={item.card}
+                      size={compact ? 'xs' : 'md'}
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                sfxSynth.play('ui_click');
+                setWuguCollapsed(false);
+              }}
+              aria-label="展开五谷丰登"
+              className="rounded-full border border-[#ffe28a]/85 bg-[#2a1d0d]/90 px-3 py-1 font-serif text-xs font-bold text-[#ffe89e] shadow-gold-glow transition hover:brightness-110 active:scale-95"
+            >
+              展开五谷 ({wuguCards.length})
+            </button>
+          )}
+        </div>
+      )}
+
+      {processing.length > 0 || recentTrail.length > 0 ? (
+        <div
+          className={`flex max-w-full flex-wrap items-center justify-center transition-opacity ${
+            showExpandedWugu ? 'opacity-20' : 'opacity-100'
+          } ${
+            compact ? 'gap-1.5' : 'gap-2.5'
+          }`}
+        >
+          {recentTrail.map((entry, idx) => (
+            <div
+              key={`trail_${entry.card.id}_${idx}`}
+              className="flex flex-col items-center transition-all"
+            >
+              <CardView
+                card={entry.card}
+                virtualName={entry.virtualName}
+                virtualElement={entry.virtualElement}
+                size={compact ? 'xs' : 'sm'}
+                centerStamp={formatEntryStamp(entry)}
+              />
+            </div>
+          ))}
+
+          {processing.slice(-5).map((item, idx) => {
+            const actor = item.fromPlayerId
+              ? gameState.players.find((p) => p.playerId === item.fromPlayerId)
+              : null;
+            const actorName = actor
+              ? actor.generalId
+                ? getGeneralMeta(actor.generalId).nameZh
+                : actor.nickname
+              : undefined;
+            const rawTargets = item.toPlayerIds ?? [];
+            const nonSelfTargets = rawTargets.filter(
+              (id) => id !== item.fromPlayerId
+            );
+            const primaryTargetId =
+              rawTargets.length > 1
+                ? (nonSelfTargets[0] ?? rawTargets[0])
+                : nonSelfTargets[0];
+            const firstTarget = primaryTargetId
+              ? gameState.players.find((p) => p.playerId === primaryTargetId)
+              : null;
+            const firstTargetName = firstTarget
+              ? firstTarget.generalId
+                ? getGeneralMeta(firstTarget.generalId).nameZh
+                : firstTarget.nickname
+              : undefined;
+            const targetName =
+              rawTargets.length > 1
+                ? `${firstTargetName ?? '多人'}等${rawTargets.length}人`
+                : firstTargetName;
+            const stamp =
+              actorName && targetName
+                ? `${actorName}\n对 ${targetName}`
+                : actorName
+                  ? `${actorName}\n${item.labelZh ?? '结算中'}`
+                  : item.labelZh ?? '结算中';
+            return (
+              <div
+                key={`proc_${item.card.id}_${idx}`}
+                className="animate-card-pop flex flex-col items-center"
+              >
+                <div className="rounded-md ring-2 ring-[#ffe184]/90 shadow-[0_0_16px_rgba(255,214,102,0.58)]">
+                  <CardView
+                    card={item.card}
+                    virtualName={item.virtualName}
+                    virtualElement={item.virtualElement}
+                    size={compact ? 'xs' : 'sm'}
+                    centerStamp={stamp}
+                  />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="rounded-full border border-[#c8a253]/25 bg-[#1a130c]/40 px-5 py-1 font-serif text-xs sm:text-sm tracking-[0.35em] text-[#f3d485]/45 backdrop-blur-[1px]">
+          军 争 天 下
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const CenterStage: React.FC<CenterStageProps> = ({
   gameState,
   roomId,
   compact = false,
-  large = false,
 }) => {
   const logOpen = useGameStore((s) => s.logOpen);
   const setLogOpen = useGameStore((s) => s.setLogOpen);
@@ -82,7 +302,6 @@ export const CenterStage: React.FC<CenterStageProps> = ({
       : activePlayer.nickname
     : '—';
 
-  const processing = gameState.processingCards;
   const fullDiscardHistory = useMemo<DiscardCardEntry[]>(() => {
     if (gameState.discardHistory && gameState.discardHistory.length > 0) {
       return [...gameState.discardHistory].reverse();
@@ -98,15 +317,6 @@ export const CenterStage: React.FC<CenterStageProps> = ({
     if (discardFilter === 'all') return fullDiscardHistory;
     return fullDiscardHistory.filter((e) => e.card.category === discardFilter);
   }, [discardFilter, fullDiscardHistory]);
-
-  // Recent visible table trail (exclude cards already displayed in processingCards)
-  const processingIds = new Set(processing.map((p) => p.card.id));
-  const recentTrail = useMemo(() => {
-    const source = gameState.recentTableCards ?? gameState.discardHistory ?? [];
-    return source
-      .filter((entry) => !processingIds.has(entry.card.id))
-      .slice(compact ? -3 : -6);
-  }, [gameState.recentTableCards, gameState.discardHistory, compact, processing]);
 
   return (
     <>
@@ -184,89 +394,19 @@ export const CenterStage: React.FC<CenterStageProps> = ({
             setDiscardModalOpen(true);
           }}
           title="点击查看全场公开出牌堆 / 弃牌堆"
-          className={`inline-flex items-center gap-1 rounded border border-[#d6ae5e]/80 bg-gradient-to-b from-[#543c22] to-[#2c1f12] font-bold text-[#ffe599] shadow transition hover:border-[#ffe599] hover:brightness-110 active:scale-95 ${
-            compact ? 'px-1.5 py-[1px] text-[10.5px]' : 'px-2 py-0.5 text-xs'
+          className={`inline-flex items-center gap-1 rounded border border-[#d6ae5e]/85 bg-gradient-to-b from-[#543c22] to-[#2c1f12] font-bold text-[#ffe599] shadow transition hover:border-[#ffe599] hover:brightness-110 active:scale-95 ${
+            compact ? 'px-1.5 py-[1px] text-[10px]' : 'px-2.5 py-0.5 text-xs'
           }`}
         >
           <Archive className="h-3 w-3 text-[#f3d485]" />
-          {!compact && <span>弃牌堆</span>}
+          <span>{compact ? '弃牌' : '弃牌堆'}</span>
           <span className={`rounded bg-black/45 px-1 font-mono text-[#fff4d6] ${compact ? 'text-[10px]' : 'text-[11px]'}`}>
             {gameState.discardPileCount}
           </span>
+          {!compact && (
+            <span className="text-[10px] font-normal text-[#f5dfb0]/80">查看</span>
+          )}
         </button>
-      </div>
-
-      {/* CENTRAL PUBLIC PLAY ZONE: Active Resolving Cards + Recent Played/Discarded Trail */}
-      <div
-        className={`pointer-events-none absolute inset-x-0 z-10 flex -translate-y-1/2 flex-col items-center justify-center ${
-          compact
-            ? 'top-[150px] px-4 scale-[0.86]'
-            : large
-              ? 'top-[58%] px-16'
-              : 'top-[63%] px-16'
-        }`}
-      >
-        {processing.length > 0 || recentTrail.length > 0 ? (
-          <div className="flex flex-wrap items-end justify-center gap-1.5 sm:gap-2.5">
-            {/* Recent played/discarded trail (crisp & visible so AI actions never vanish unseen!) */}
-            {recentTrail.map((entry, idx) => (
-              <div
-                key={`trail_${entry.card.id}_${idx}`}
-                className="flex flex-col items-center gap-0.5 opacity-90 transition-all"
-              >
-                <CardView
-                  card={entry.card}
-                  virtualName={entry.virtualName}
-                  virtualElement={entry.virtualElement}
-                  size={compact ? 'xs' : 'sm'}
-                  badgeText={entry.actionZh}
-                />
-                {entry.fromLabelZh && (
-                  <span className="max-w-[74px] truncate rounded bg-[#18120c]/95 px-1.5 py-[0.5px] text-[9.5px] font-semibold text-[#f3dfb4] border border-[#b59150]/65 shadow">
-                    {entry.fromLabelZh}
-                  </span>
-                )}
-              </div>
-            ))}
-
-            {/* Actively resolving processing cards (slightly highlighted in front) */}
-            {processing.slice(-5).map((item, idx) => {
-              const actor = item.fromPlayerId
-                ? gameState.players.find((p) => p.playerId === item.fromPlayerId)
-                : null;
-              const actorName = actor
-                ? actor.generalId
-                  ? getGeneralMeta(actor.generalId).nameZh
-                  : actor.nickname
-                : undefined;
-              return (
-                <div
-                  key={`proc_${item.card.id}_${idx}`}
-                  className="animate-card-pop flex flex-col items-center gap-0.5"
-                >
-                  <div className="rounded-md ring-2 ring-[#ffe184]/85 shadow-[0_0_16px_rgba(255,214,102,0.55)]">
-                    <CardView
-                      card={item.card}
-                      virtualName={item.virtualName}
-                      virtualElement={item.virtualElement}
-                      size={compact ? 'xs' : 'sm'}
-                      badgeText={item.labelZh ?? '结算中'}
-                    />
-                  </div>
-                  {actorName && (
-                    <span className="rounded bg-[#261a0e]/95 px-1.5 py-[0.5px] text-[9.5px] font-bold text-[#ffe599] border border-[#f0cc75]/70 shadow">
-                      {actorName}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="rounded-full border border-[#c8a253]/25 bg-[#1a130c]/40 px-5 py-1 font-serif text-xs sm:text-sm tracking-[0.35em] text-[#f3d485]/45 backdrop-blur-[1px]">
-            军 争 天 下
-          </div>
-        )}
       </div>
 
       {/* PUBLIC FULL DISCARD PILE MODAL (Everyone can view all discarded/played cards!) */}
@@ -367,7 +507,7 @@ export const CenterStage: React.FC<CenterStageProps> = ({
       {logOpen && (
         <aside
           className={`pointer-events-auto absolute left-20 top-11 z-30 flex w-[270px] sm:w-[320px] flex-col rounded-xl sgs-panel overflow-hidden ${
-            compact ? 'bottom-[120px]' : 'bottom-[168px]'
+            compact ? 'bottom-[116px]' : 'bottom-[210px]'
           }`}
         >
           <div className="flex items-center justify-between border-b border-sgs-gold/25 bg-[#1e160f]/95 px-3 py-2">

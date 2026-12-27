@@ -13,6 +13,8 @@ interface GeneralPortraitProps {
   showTitle?: boolean;
   /** Render Shousha-style top-left vertical kingdom badge + vertical general name & corner group mark. */
   shoushaOverlay?: boolean;
+  /** Hide bottom-right version stamp (e.g. when equipment rows occupy the lower edge). */
+  hideVersionStamp?: boolean;
 }
 
 function getVersionStamp(generalId: GeneralId | null): string | null {
@@ -208,6 +210,7 @@ export const GeneralPortrait: React.FC<GeneralPortraitProps> = ({
   dead = false,
   showTitle = false,
   shoushaOverlay = true,
+  hideVersionStamp = false,
 }) => {
   const [, setManifestTick] = useState(0);
 
@@ -285,7 +288,7 @@ export const GeneralPortrait: React.FC<GeneralPortraitProps> = ({
       )}
 
       {/* Bottom-right Shousha Version Corner Stamp (界 / 谋 / 神 / SP) */}
-      {shoushaOverlay && versionStamp && (
+      {shoushaOverlay && versionStamp && !hideVersionStamp && (
         <div
           className={`pointer-events-none absolute bottom-1.5 right-1.5 z-20 rounded-[3px] border border-[#d6ae5e]/60 bg-[#18120c]/90 font-serif font-bold leading-tight text-[#f0d082] shadow ${
             compact ? 'px-1 py-[0.5px] text-[9px]' : large ? 'px-1.5 py-0.5 text-[11px]' : 'px-1.5 py-[1px] text-[10px]'

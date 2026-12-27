@@ -389,20 +389,28 @@ export const FxOverlay: React.FC<FxOverlayProps> = ({
             <div
               key={event.id}
               style={{ left: '50%', top: compact ? '46%' : '45%' }}
-              className="absolute z-30 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5"
+              className="animate-fx-judge-panel absolute z-40 flex flex-col items-center gap-1.5 rounded-xl border border-[#d6b260]/80 bg-[#140e09]/90 px-4 py-2.5 shadow-[0_12px_36px_rgba(0,0,0,0.88)] backdrop-blur-[2px]"
             >
-              <div className={`sgs-judge-flip-scene ${boxClass}`}>
-                <div className={`sgs-judge-flip-card ${boxClass}`}>
-                  <div className="sgs-judge-face">
-                    <CardView faceDown size={cardSize} />
-                  </div>
-                  <div className="sgs-judge-face sgs-judge-face-back">
-                    <CardView
-                      card={event.card}
-                      size={cardSize}
-                      className="ring-2 ring-[#ffe28a]/85 shadow-gold-strong"
-                    />
-                  </div>
+              <div className="flex items-center gap-1.5 font-serif text-[11px] font-bold tracking-widest text-[#ffe599]">
+                <span>判定牌</span>
+                {event.modifiedByPlayerId && (
+                  <span className="rounded border border-[#c084fc]/70 bg-[#3a2059]/95 px-1 py-0 text-[9px] text-[#f0dbff]">
+                    改判
+                  </span>
+                )}
+              </div>
+              <div className={`relative ${boxClass}`}>
+                {/* Back face shrinks to 0px wide at 18% and disappears completely */}
+                <div className="animate-fx-judge-back absolute inset-0">
+                  <CardView faceDown size={cardSize} />
+                </div>
+                {/* Front face unfolds forward from 18% -> 30% (never mirrored!) */}
+                <div className="animate-fx-judge-front absolute inset-0">
+                  <CardView
+                    card={event.card}
+                    size={cardSize}
+                    className="ring-2 ring-[#ffe28a]/90 shadow-gold-strong"
+                  />
                 </div>
               </div>
               <div
@@ -412,7 +420,6 @@ export const FxOverlay: React.FC<FxOverlayProps> = ({
                     : 'border-[#f0756e]/80 bg-[#661916]/95 text-[#ffeceb]'
                 }`}
               >
-                <span className="text-[#ffe599]">判定</span>
                 <span>
                   {reasonLabel} · {event.success ? '生效' : '未生效'}
                 </span>
@@ -432,7 +439,7 @@ export const FxOverlay: React.FC<FxOverlayProps> = ({
             <div
               key={event.id}
               style={{ left: '50%', top: '33%' }}
-              className={`animate-fx-banner absolute z-30 rounded-md border bg-[#16110d]/92 px-6 py-1.5 font-serif text-base font-bold tracking-wider shadow-card ${toneStyle}`}
+              className={`animate-fx-banner absolute z-30 rounded-md border bg-[#16110d]/90 px-6 py-1.5 font-serif text-base font-bold tracking-wider shadow-card ${toneStyle}`}
             >
               {event.textZh}
             </div>
@@ -464,7 +471,7 @@ export const FxOverlay: React.FC<FxOverlayProps> = ({
               key={bubble.id}
               style={{
                 right: compact ? '10px' : '16px',
-                bottom: compact ? '114px' : large ? '230px' : '200px',
+                bottom: compact ? '118px' : large ? '242px' : '212px',
               }}
               className="animate-fx-chat-bubble absolute z-50 max-w-[230px] sm:max-w-[270px]"
             >

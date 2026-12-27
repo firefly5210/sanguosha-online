@@ -1,0 +1,22 @@
+{
+  "name": "sanguosha-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Online multiplayer Sanguosha (V1: 1v1 Junzheng + 18 Star/Classic Generals)",
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @sgs/shared --filter @sgs/engine build && concurrently -n shared,engine,server,client -c gray,cyan,green,magenta \"pnpm --filter @sgs/shared dev\" \"pnpm --filter @sgs/engine dev\" \"pnpm --filter @sgs/server dev\" \"pnpm --filter @sgs/client dev\"",
+    "build": "pnpm --filter @sgs/shared build && pnpm --filter @sgs/engine build && pnpm --filter @sgs/server build && pnpm --filter @sgs/client build",
+    "test": "pnpm --filter @sgs/engine test && pnpm --filter @sgs/server test",
+    "typecheck": "pnpm --filter @sgs/shared build && pnpm --filter @sgs/engine build && pnpm -r typecheck",
+    "start": "node packages/server/dist/index.js",
+    "clean": "pnpm -r clean"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.8.2"
+  }
+}

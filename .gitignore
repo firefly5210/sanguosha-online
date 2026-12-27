@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+*.tsbuildinfo
+
+# Local portable tools (e.g. cloudflared.exe)
+tools/
+
+# Logs & runtime
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS & editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Custom user media assets (keep README guides tracked)
+assets/custom/generals/*
+!assets/custom/generals/README.txt
+assets/custom/cards/*
+!assets/custom/cards/README.txt
+assets/custom/audio/*
+!assets/custom/audio/README.txt
+
+# Android launcher build outputs & signing keys
+android-launcher/build/
+*.apk
+*.keystore

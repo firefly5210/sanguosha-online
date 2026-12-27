@@ -1,0 +1,391 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #16110c;
+    color: #f4e8ce;
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Authentic Shousha warm golden ancient battlefield table backdrop */
+.sgs-table-surface {
+  background-color: #211810;
+  background-image:
+    radial-gradient(ellipse 90% 80% at 50% 45%, rgba(28, 19, 11, 0.08) 0%, rgba(18, 12, 8, 0.56) 78%, rgba(12, 8, 5, 0.82) 100%),
+    url('/art/battlefield-bg.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+/* Slightly deeper vignette for Lobby / Room pages so forms pop sharply */
+.sgs-lobby-surface {
+  background-color: #1b140e;
+  background-image:
+    linear-gradient(180deg, rgba(16, 11, 7, 0.58) 0%, rgba(20, 14, 9, 0.72) 55%, rgba(13, 9, 6, 0.88) 100%),
+    url('/art/battlefield-bg.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+/* Shousha bronze-lacquer carved panel */
+.sgs-panel {
+  background: linear-gradient(180deg, rgba(44, 34, 24, 0.94) 0%, rgba(24, 18, 13, 0.96) 100%);
+  border: 1.5px solid rgba(206, 169, 94, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(246, 221, 152, 0.22),
+    0 10px 28px rgba(0, 0, 0, 0.62);
+}
+
+/* Shousha top cloud-bar translucent lacquer */
+.sgs-top-bar {
+  background: linear-gradient(180deg, rgba(38, 28, 20, 0.92) 0%, rgba(26, 19, 13, 0.82) 100%);
+  border-bottom: 1.5px solid rgba(189, 150, 82, 0.55);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.48);
+}
+
+/* Shousha carved bronze side button (牌序 / 记录) */
+.sgs-shousha-side-btn {
+  background: linear-gradient(180deg, #4b3a28 0%, #2c2116 55%, #20170f 100%);
+  border: 1.5px solid #a98952;
+  box-shadow:
+    inset 0 1px 0 rgba(247, 223, 162, 0.3),
+    0 3px 8px rgba(0, 0, 0, 0.55);
+}
+
+.sgs-shousha-side-btn:hover {
+  border-color: #f0cf7d;
+  filter: brightness(1.1);
+}
+
+/* Iconic bright emerald-green Shousha active-turn outer glow */
+@keyframes shousha-turn-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 10px rgba(74, 222, 128, 0.75),
+      0 0 22px rgba(34, 197, 94, 0.45),
+      inset 0 0 6px rgba(134, 239, 172, 0.35);
+  }
+  50% {
+    box-shadow:
+      0 0 16px rgba(134, 239, 172, 0.95),
+      0 0 30px rgba(34, 197, 94, 0.65),
+      inset 0 0 8px rgba(187, 247, 208, 0.45);
+  }
+}
+
+.sgs-shousha-active-glow {
+  border-color: #5ee668 !important;
+  animation: shousha-turn-pulse 2s ease-in-out infinite;
+}
+
+/* Shimmer for 神将 frames */
+@keyframes shen-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.shen-border-shimmer {
+  background: linear-gradient(120deg, #9b5de5, #f0cf7d, #7b2cbf, #d4aa54, #9b5de5);
+  background-size: 240% 240%;
+  animation: shen-shimmer 4.5s ease infinite;
+}
+
+/* FX Animations */
+@keyframes fx-float-up {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.75);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -55%) scale(1.18);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(-50%, -75%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -145%) scale(0.95);
+  }
+}
+
+@keyframes fx-banner-sweep {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.85);
+    filter: blur(4px);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.03);
+    filter: blur(0);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -58%) scale(0.96);
+  }
+}
+
+@keyframes fx-line-draw {
+  0% {
+    stroke-dashoffset: 160;
+    opacity: 0.95;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes fx-pulse-ring {
+  0% {
+    transform: translate(-50%, -50%) scale(0.6);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.8);
+    opacity: 0;
+  }
+}
+
+@keyframes fx-card-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-fx-float {
+  animation: fx-float-up 1.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-fx-banner {
+  animation: fx-banner-sweep 2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-fx-line {
+  stroke-dasharray: 160;
+  animation: fx-line-draw 1.2s ease-out forwards;
+}
+
+.animate-fx-ring {
+  animation: fx-pulse-ring 1s ease-out forwards;
+}
+
+.animate-card-pop {
+  animation: fx-card-pop 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+/* Card-flight animation (GPU transform driven by --fx-dx / --fx-dy in vw/vh) */
+@keyframes fx-card-fly {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -50%, 0) scale(0.7) rotate(0deg);
+  }
+  12% {
+    opacity: 1;
+    transform: translate3d(
+        calc(-50% + var(--fx-dx) * 0.14),
+        calc(-50% + var(--fx-dy) * 0.14 - 2.2vh),
+        0
+      )
+      scale(0.95)
+      rotate(calc(var(--fx-rot, 0deg) * 0.35));
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(
+        calc(-50% + var(--fx-dx)),
+        calc(-50% + var(--fx-dy)),
+        0
+      )
+      scale(var(--fx-scale-end, 0.96))
+      rotate(var(--fx-rot, 0deg));
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(
+        calc(-50% + var(--fx-dx)),
+        calc(-50% + var(--fx-dy)),
+        0
+      )
+      scale(calc(var(--fx-scale-end, 0.96) * 0.86))
+      rotate(var(--fx-rot, 0deg));
+  }
+}
+
+.animate-fx-card-fly {
+  will-change: transform, opacity;
+  animation: fx-card-fly var(--fx-dur, 680ms) cubic-bezier(0.22, 0.88, 0.32, 1)
+    both;
+}
+
+/* Judge-card 3D flip animation */
+.sgs-judge-flip-scene {
+  perspective: 900px;
+}
+
+.sgs-judge-flip-card {
+  position: relative;
+  transform-style: preserve-3d;
+  animation: fx-judge-flip 2.45s cubic-bezier(0.2, 0.85, 0.28, 1) both;
+}
+
+.sgs-judge-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.sgs-judge-face-back {
+  transform: rotateY(180deg);
+}
+
+@keyframes fx-judge-flip {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.75) rotateY(0deg);
+  }
+  10% {
+    opacity: 1;
+    transform: translateY(0) scale(1.02) rotateY(0deg);
+  }
+  26% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.1) rotateY(180deg);
+  }
+  34% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateY(180deg);
+  }
+  84% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotateY(180deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.92) rotateY(180deg);
+  }
+}
+
+@keyframes fx-judge-stamp {
+  0%, 24% {
+    opacity: 0;
+    transform: scale(1.42) translateY(4px);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(0.96) translateY(0);
+  }
+  42%, 84% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.94) translateY(-6px);
+  }
+}
+
+.animate-fx-judge-stamp {
+  animation: fx-judge-stamp 2.45s cubic-bezier(0.18, 0.9, 0.28, 1) both;
+}
+
+/* Shousha quick-chat speech bubble pop & fade */
+@keyframes fx-chat-bubble {
+  0% {
+    opacity: 0;
+    transform: scale(0.82) translateY(8px);
+  }
+  9% {
+    opacity: 1;
+    transform: scale(1.03) translateY(-1px);
+  }
+  14%, 84% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.95) translateY(-8px);
+  }
+}
+
+.animate-fx-chat-bubble {
+  animation: fx-chat-bubble 4.2s cubic-bezier(0.2, 0.85, 0.3, 1) both;
+}
+
+/* Safe-area padding helper for notched phones & iOS home indicator */
+.sgs-safe-pad {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+}
+
+/* Only apply card hover lift on real pointer/hover devices (prevents sticky lift on mobile touch!) */
+@media (hover: hover) and (pointer: fine) {
+  .sgs-card-hover-sm:hover {
+    transform: translateY(-0.375rem);
+    border-color: #f0cb75;
+    z-index: 20;
+  }
+  .sgs-card-hover-md:hover {
+    transform: translateY(-0.625rem);
+    border-color: #f0cb75;
+    z-index: 20;
+  }
+}
+
+/* Scrollbar styling */
+.sgs-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.sgs-scroll::-webkit-scrollbar-track {
+  background: rgba(17, 15, 13, 0.6);
+  border-radius: 9999px;
+}
+
+.sgs-scroll::-webkit-scrollbar-thumb {
+  background: rgba(200, 162, 83, 0.42);
+  border-radius: 9999px;
+}
+
+.sgs-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(230, 200, 122, 0.68);
+}

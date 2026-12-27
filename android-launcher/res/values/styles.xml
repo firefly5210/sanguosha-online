@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="AppTheme" parent="android:Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">#110f0d</item>
+        <item name="android:colorBackground">#110f0d</item>
+        <item name="android:statusBarColor">#110f0d</item>
+        <item name="android:navigationBarColor">#110f0d</item>
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+    </style>
+</resources>

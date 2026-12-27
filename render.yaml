@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: sanguosha-online
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: ROOM_IDLE_TTL_MS
+        value: "1800000"
